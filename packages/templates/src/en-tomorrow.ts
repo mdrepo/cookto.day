@@ -69,13 +69,16 @@ export const TOMORROW: Catalogue = {
   },
   change_swapped: { kind: "text", body: "{Meal} is {dish} now." },
   tomorrow_sorted: { kind: "text", body: "Tomorrow's sorted." },
-  tomorrow_self_off: { kind: "text", body: "Got it.\nNo cooking tomorrow." },
+  tomorrow_self_off: {
+    kind: "text",
+    body: "Got it.\nThe kitchen's closed tomorrow.",
+  },
   tomorrow_sent: { kind: "text", body: "Sent to {cook}." },
   tomorrow_sent_silent: { kind: "text", body: "Sent to {cook} as planned." },
   no_cooking_ask: {
     kind: "buttons",
     body: "No cooking tomorrow?\n{Cook} will be told.",
-    buttons: { yes: "Yes, tell her", back: "Back" },
+    buttons: { yes: "Yes, tell {cook}", back: "Back" },
   },
   to_cook_plan: {
     kind: "buttons",

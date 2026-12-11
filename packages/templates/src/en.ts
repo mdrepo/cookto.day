@@ -17,12 +17,12 @@ export const EN: Catalogue = {
   },
   bad_code: {
     kind: "text",
-    body: "That code didn't work. Ask for a new one in the app.",
+    body: "That code didn't work. Ask the app for a fresh one.",
   },
-  signed_in: { kind: "text", body: "Signed in. Go back to the app." },
+  signed_in: { kind: "text", body: "You're signed in. Head back to the app." },
   joined: {
     kind: "text",
-    body: "You're in. Sign in on your phone to see the plan.",
+    body: "You're in, welcome to the family kitchen. Sign in on your phone to see the plan.",
   },
   removed: {
     kind: "text",
@@ -37,7 +37,10 @@ export const EN: Catalogue = {
     kind: "text",
     body: "I didn't catch that.\nType / to see what I can do.",
   },
-  done_already: { kind: "text", body: "That's done already." },
+  done_already: {
+    kind: "text",
+    body: "Already done, you're one step ahead of me.",
+  },
   ...TOMORROW,
   ...CHECKS,
   ...START,

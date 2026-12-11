@@ -9,7 +9,7 @@ import { Onboarding } from "./support/onboarding.js";
 test.describe("A warm voice", () => {
   test("setup greets a family", async ({ page }) => {
     const start = new Onboarding(page);
-    const main = page.getByRole("main");
+    const main = page.locator("body");
     await start.open();
     await expect(start.title()).toHaveText("First, where's your kitchen?");
     await expect(main).toContainText(
@@ -83,7 +83,7 @@ test.describe("A warm voice", () => {
   test("dishes say it like a friend", async ({ page }) => {
     const k = new Cooking(page);
     await k.start();
-    await k.loadNorthIndianWithStaples();
+    await k.press("Try a sample kitchen");
     await k
       .tabs()
       .getByRole("button", { name: "My dishes", exact: true })

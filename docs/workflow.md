@@ -20,13 +20,13 @@ Use the Bun version in `package.json` (`packageManager`).
 ## The loop
 
 ```
-issue ──► 0. spec PR ──► owner merges it ──► 1. red (failing tests) ──► 2. green (code) ──► 3. refactor ──► 4. verify ──► PR ──► owner review ──► squash-merge
+issue ──► discuss ──► 0. spec commit, PR opened ──► owner says "ok spec" ──► 1. red (failing tests) ──► 2. green (code) ──► 3. refactor ──► 4. verify ──► PR ──► owner review ──► squash-merge
 ```
 
 | Step | You ask the agent to... | You check | What enforces it |
 |---|---|---|---|
-| 0. Spec | write `specs/<issue>-<name>.md` from the issue and open a PR with only that file | it describes what people see, in plain words, and lists new words | the agent stops and waits |
-| Approve | (a code owner reviews the spec PR) | the owner merged it | GitHub: `specs/` needs a code owner. CI fails a code PR whose issue has no spec on `main` |
+| 0. Spec | discuss the feature, then write `specs/<issue>-<name>.md` as the PR's first commit, a `docs:` commit with only that file | it describes what people see, in plain words, and lists new words | the agent stops and waits |
+| Approve | (a code owner reads the spec in the PR) | the owner said "ok spec" | CI fails a PR whose issue's spec isn't on `main` or in a `docs:` commit before its tests and code (ADR 0035) |
 | 1. Red | write one failing e2e test per criterion, plus unit tests for new pure functions, and commit only tests | the tests fail for the reason in the spec | `tdd:verify` proves new tests fail on `main` and pass here: unit tests in CI, e2e in your pre-push hook. CI checks the `test:` commit comes first |
 | 2. Green | make the tests pass with the smallest change | no test file changed | CI fails a non-`test:` commit that touches tests and flags a later `test:` commit; tests need a code owner (CODEOWNERS) |
 | 3. Refactor | tidy up, if needed | tests still pass | same as green |
@@ -44,18 +44,18 @@ Paste to the agent:
 
 > Write the spec for issue #12 (`gh issue view 12`).
 
-The agent writes `specs/12-spinach-first.md` on a branch `12-spec`, opens a PR with only that file, and **stops**. A good spec here has:
+The agent talks the feature through with you first. Then it writes `specs/12-spinach-first.md` on a branch `12-spinach-first`, commits it alone as `docs: spec for #12`, opens the PR, and **stops**. A good spec here has:
 
 - *Criterion 1:* given spinach bought 4 days ago (keeps 5 days) and potatoes and cauliflower bought yesterday, when they open today's suggestions, then Palak Paneer comes before Aloo Gobi.
 - *Criterion 2:* Palak Paneer says "Spinach: use by tomorrow" (and the same in Hindi, Marathi and Arabic).
 - *Words:* "use by tomorrow", "use today".
 - a question for the owner: how long does spinach keep? Is 5 days right for a fridge in Pune and one in Dubai?
 
-A code owner reviews the spec PR, answers the questions (in the PR or the issue), and merges it. **Don't let the agent continue until it's merged.** This is where wrong requirements are cheapest to fix.
+A code owner reads the spec in the PR, answers the questions, and says "ok spec". **Don't let the agent continue until then.** This is where wrong requirements are cheapest to fix.
 
 ### 1. Red
 
-> The spec for #12 is merged (spinach keeps 5 days). Go ahead.
+> ok spec (spinach keeps 5 days). Go ahead.
 
 The agent:
 
@@ -103,7 +103,7 @@ Push, and open the PR with the template: title `feat(suggest): suggest dishes th
 | `design:check` fails | a colour, size or direction that isn't in `DESIGN.md` | use a token; if none fits, a code owner decides the design |
 | the page size budget fails | the page or its scripts grew too much | make the change smaller. Only a code owner raises a budget |
 | `deps:check` / `deps:health` fails | a package was added | the agent should not add packages. See the `add-dependency` skill; a code owner decides |
-| PR rules: "No approved spec for #N on main" / "doesn't link its issue" | the spec PR wasn't merged first, or `Closes #N` is missing | merge the spec PR first (an owner), or add `Closes #N` |
+| PR rules: "No approved spec for #N on main" / "doesn't link its issue" | the spec isn't a `docs:` commit of its own before the tests and code, or `Closes #N` is missing | move the spec into its own first commit (ADR 0035), or add `Closes #N` |
 | PR rules: "no test: commit before app code" | steps were skipped | redo the steps in order on a new branch (ask an owner if stuck) |
 | PR rules: "Decision section of an accepted ADR was edited" | a past decision was changed | undo it. Changing a decision needs a new ADR that an owner approves |
 | A git hook fails on commit or push | the same check would fail in CI | fix what it reported. Skipping it with `--no-verify` only moves the failure to the PR |
@@ -120,7 +120,7 @@ If in doubt, it's a behaviour change.
 
 ## What only a code owner can do
 
-- approve a spec (by merging its PR)
+- approve a spec (by saying "ok spec" on its PR, ADR 0035)
 - approve a test change made after the code
 - approve a new dependency, or an exception in `dependency-allowlist.json`
 - change an ADR, `DESIGN.md`, a check, CI, the hooks or the agent guidance (`.github/CODEOWNERS` lists the files)

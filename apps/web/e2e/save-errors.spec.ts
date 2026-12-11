@@ -30,7 +30,9 @@ test.describe("A failed save", () => {
     await k.add("Onion");
     await storageFails(page, "broken");
     await k.usedUp("Onion");
-    await expect(problem(page)).toContainText("Couldn't save that. Try again.");
+    await expect(problem(page)).toContainText(
+      "That didn't save. Give it another go.",
+    );
     await expect(k.item("Onion")).toBeVisible();
   });
 

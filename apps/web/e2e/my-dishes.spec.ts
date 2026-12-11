@@ -14,7 +14,7 @@ async function myDishes(k: Cooking): Promise<void> {
 const names = async (page: Page) =>
   (
     await page
-      .getByRole("list", { name: /^(You can cook now|Need a few things)$/ })
+      .getByRole("list", { name: /^(Ready to cook|Just a few things short)$/ })
       .getByRole("listitem")
       .allTextContents()
   ).map(

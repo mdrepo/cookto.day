@@ -56,7 +56,7 @@ test.describe("A dish's page", () => {
     await k.tabs().getByRole("button", { name: "Fridge", exact: true }).click();
     await k.add("Ginger");
     await k.openDish("Aloo paratha");
-    await expect(page.getByRole("main")).toContainText("Has everything");
+    await expect(page.getByRole("main")).toContainText("You have everything");
     await expect(k.dishList("You need")).toHaveCount(0);
   });
 

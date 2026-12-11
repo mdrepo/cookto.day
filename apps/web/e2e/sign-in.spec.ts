@@ -51,7 +51,9 @@ test.describe("Sign in with Telegram", () => {
     // The kitchen on the phone is as it was.
     await k.home();
     await expect(
-      page.getByRole("region", { name: "Your kitchen is empty" }),
+      page.getByRole("region", {
+        name: "Your fridge is feeling a little lonely",
+      }),
     ).toBeVisible();
   });
 
@@ -87,7 +89,9 @@ test.describe("Sign in with Telegram", () => {
     await expect(page.getByText("Signed in as")).toHaveCount(0);
     await k.home();
     await expect(
-      page.getByRole("region", { name: "Your kitchen is empty" }),
+      page.getByRole("region", {
+        name: "Your fridge is feeling a little lonely",
+      }),
     ).toBeVisible();
   });
 
@@ -103,7 +107,9 @@ test.describe("Sign in with Telegram", () => {
     await expect(page.getByText("Signed in as")).toHaveCount(0);
     await k.home();
     await expect(
-      page.getByRole("region", { name: "Your kitchen is empty" }),
+      page.getByRole("region", {
+        name: "Your fridge is feeling a little lonely",
+      }),
     ).toBeVisible();
   });
 });

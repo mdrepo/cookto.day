@@ -25,7 +25,11 @@ describe("language switch", () => {
   // Hindi, Marathi and Arabic load after the first page (ADR 0013), which
   // this one-file build can't do: e2e/languages.spec.ts previews them.
   test.each([
-    ["en", "ltr", "Choose what you cook, then add what's in your kitchen."],
+    [
+      "en",
+      "ltr",
+      "Tell us what you cook and what you've got, and the ideas start rolling in.",
+    ],
   ])(
     "previewing %p sets lang, direction %p and the words",
     (code, dir, body) => {

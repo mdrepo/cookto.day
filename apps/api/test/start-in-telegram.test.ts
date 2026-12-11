@@ -16,11 +16,11 @@ import { withWorkflows } from "./tomorrow-support.js";
 // bot's "set up", once.
 
 const WELCOME =
-  "Hello! I help your family plan its meals, and send them to your cook. Setting up takes a minute.";
+  "Hello! I'm here so nobody has to ask \"what's for dinner?\" again. Setting up takes a minute.";
 // One sentence a message (specs/270).
 const SET_UP = [
-  "Your kitchen is set up.",
-  "Each night at 10 I'll send you tomorrow's plan to check.",
+  "Your kitchen is ready.",
+  "Every night at 10, I'll bring you tomorrow's menu to check.",
 ];
 
 let updates = 0;
@@ -72,7 +72,7 @@ describe("3. start again", () => {
     await start(h, "42", MAYUR);
     expect(to(h, "42")).toEqual([
       {
-        text: "You're set up.",
+        text: "Welcome back, your kitchen's just where you left it.",
         buttons: [{ label: "Open cookto.day", app: CHANGE }],
       },
     ]);

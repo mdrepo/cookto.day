@@ -26,7 +26,7 @@ describe("today's replies, as templates", () => {
       "Type / to see what I can do.",
     ]);
     expect(render({ en: EN }, "en", "done_already").text).toBe(
-      "That's done already.",
+      "Already done, you're one step ahead of me.",
     );
   });
 });

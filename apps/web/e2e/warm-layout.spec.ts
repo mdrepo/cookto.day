@@ -30,10 +30,10 @@ test.describe("The prototype's layout", () => {
     const kitchen = new Kitchen(page);
     const k = new Cooking(page);
     await page.goto("/");
-    await expect(k.title()).toHaveText("Where do you live?");
+    await expect(k.title()).toHaveText("First, where's your kitchen?");
     await expect(kitchen.languageField()).toHaveValue("en");
     await k.press("Next");
-    await expect(k.title()).toHaveText("Who eats at home?");
+    await expect(k.title()).toHaveText("Who's at the table?");
     await expect(kitchen.languageField()).toHaveCount(0);
   });
 
@@ -65,7 +65,9 @@ test.describe("The prototype's layout", () => {
   test("Today's warm card shows the logo, the pot", async ({ page }) => {
     const k = new Cooking(page);
     await k.start();
-    const empty = page.getByRole("region", { name: "Your kitchen is empty" });
+    const empty = page.getByRole("region", {
+      name: "Your fridge is feeling a little lonely",
+    });
     const logo = empty.locator("img");
     await expect(logo).toBeVisible();
     expect(

@@ -167,7 +167,9 @@ describe("5. the end of the day", () => {
       value: yes && "value" in yes ? yes.value : "",
       answers: null,
     });
-    expect(texts(e.to(COOK_CHAT))).toEqual(["That's done already."]);
+    expect(texts(e.to(COOK_CHAT))).toEqual([
+      "Already done, you're one step ahead of me.",
+    ]);
     expect(live(e, "cooked")).toEqual([]);
   });
 

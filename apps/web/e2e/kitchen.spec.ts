@@ -152,6 +152,6 @@ test.describe("The kitchen", () => {
       "Lunch and Dinner",
     );
     for (const row of await k.dishes().all())
-      await expect(row).toContainText(/Has everything|Needs \d+ things?/);
+      await expect(row).toContainText(/You have everything|Needs \d+ things?/);
   });
 });

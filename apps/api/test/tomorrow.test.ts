@@ -111,7 +111,7 @@ describe("4. change, in the app", () => {
     ]);
     await e.press(PLANNER_CHAT, "Send it");
     expect(e.to(PLANNER_CHAT).map((s) => s.text)).toEqual([
-      "That's done already.",
+      "Already done, you're one step ahead of me.",
     ]);
     e.at("23:00");
     await e.tick();
@@ -132,10 +132,10 @@ describe("5. no cooking", () => {
       "The cook will be told.",
     ]);
     expect(labels(sure.at(-1)?.buttons ?? [])).toEqual([
-      "Yes, tell her",
+      "Yes, tell the cook",
       "Back",
     ]);
-    await e.press(PLANNER_CHAT, "Yes, tell her");
+    await e.press(PLANNER_CHAT, "Yes, tell the cook");
     expect(e.server("household-settings", "household")).toMatchObject({
       daysOff: { weekdays: [], dates: [TOMORROW] },
     });

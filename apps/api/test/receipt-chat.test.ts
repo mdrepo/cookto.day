@@ -49,7 +49,10 @@ describe("1. /receipt asks for the photo", () => {
         "Add a receipt",
       );
       await e.say(chat, command("receipt"));
-      expect(texts(e.to(chat))).toEqual(["Send me a photo of the bill."]);
+      expect(texts(e.to(chat))).toEqual([
+        "Send me a photo of the bill.",
+        "Crumpled is fine.",
+      ]);
     }
   });
 });
@@ -149,9 +152,13 @@ describe("5. Undo", () => {
     await r.tap(PLANNER_CHAT, "Undo");
     expect(r.live("pantry")).toEqual([]);
     expect(r.live("shopping").map((s) => s.ingredient)).toEqual([PANEER]);
-    expect(texts(r.e.to(PLANNER_CHAT))).toEqual(["Taken back."]);
+    expect(texts(r.e.to(PLANNER_CHAT))).toEqual([
+      "Undone, as if it never happened.",
+    ]);
     await r.tap(PLANNER_CHAT, "Undo");
-    expect(texts(r.e.to(PLANNER_CHAT))).toEqual(["That's done already."]);
+    expect(texts(r.e.to(PLANNER_CHAT))).toEqual([
+      "Already done, you're one step ahead of me.",
+    ]);
   });
 });
 

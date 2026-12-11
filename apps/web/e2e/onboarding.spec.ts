@@ -10,7 +10,7 @@ test.describe("Onboarding", () => {
   test("a first visit starts with where you live", async ({ page }) => {
     const start = new Onboarding(page);
     await start.open();
-    await expect(start.title()).toHaveText("Where do you live?");
+    await expect(start.title()).toHaveText("First, where's your kitchen?");
     await expect(start.step()).toHaveText("Step 1 of 4");
     await expect(start.country("Singapore")).toBeChecked();
     await expect(start.countryCard("Singapore")).toContainText(
@@ -63,7 +63,7 @@ test.describe("Onboarding", () => {
     const start = new Onboarding(page);
     await start.open();
     await start.next();
-    await expect(start.title()).toHaveText("Who eats at home?");
+    await expect(start.title()).toHaveText("Who's at the table?");
     await expect(start.step()).toHaveText("Step 2 of 4");
 
     // One adult, eating lunch and dinner.
@@ -110,7 +110,9 @@ test.describe("Onboarding", () => {
     for (const name of ["Adult", "Child 2", "Kid", "Toddler"])
       await start.remove(name);
     await expect(start.people()).toHaveCount(0);
-    await expect(page.getByText("Add at least one person.")).toBeVisible();
+    await expect(
+      page.getByText("Add at least one hungry person."),
+    ).toBeVisible();
     await expect(start.button("Next")).toBeDisabled();
   });
 
@@ -123,7 +125,7 @@ test.describe("Onboarding", () => {
     await start.tick("North Indian");
     await start.next();
     await start.next();
-    await expect(start.title()).toHaveText("All set");
+    await expect(start.title()).toHaveText("Your kitchen is ready");
     await expect(
       page.getByText("We'll plan 5 meals a day for 2 people."),
     ).toBeVisible();
@@ -136,7 +138,7 @@ test.describe("Onboarding", () => {
     await start.button("Back").click();
     await expect(start.title()).toHaveText("What do you cook?");
     await start.button("Back").click();
-    await expect(start.title()).toHaveText("Who eats at home?");
+    await expect(start.title()).toHaveText("Who's at the table?");
     await expect(start.people()).toHaveCount(2);
     await start.meal("Child", "Evening snack").click();
     await start.next();
@@ -159,13 +161,15 @@ test.describe("Onboarding", () => {
     await start.button("Skip for now").click();
 
     await expect(start.household()).toHaveText("2 people · 5 meals a day");
-    await expect(start.emptyKitchen()).toContainText("Your kitchen is empty");
+    await expect(start.emptyKitchen()).toContainText(
+      "Your fridge is feeling a little lonely",
+    );
     const line = await start.household().boundingBox();
     const kitchen = await start.emptyKitchen().boundingBox();
     expect(line && kitchen && line.y < kitchen.y).toBe(true);
 
     await start.button("Edit").click();
-    await expect(start.title()).toHaveText("Who eats at home?");
+    await expect(start.title()).toHaveText("Who's at the table?");
     await expect(start.person("Child")).toBeVisible();
   });
 
@@ -186,7 +190,7 @@ test.describe("Onboarding", () => {
     await start.tick("North Indian");
     await start.next();
     await start.next();
-    await start.button("Go to my kitchen").click();
+    await start.button("Let's see what's cooking").click();
     await expect(start.household()).toHaveText("2 people · 5 meals a day");
 
     await page.reload();
@@ -207,17 +211,17 @@ test.describe("Onboarding", () => {
     await start.tick("North Indian");
     await start.next();
     await start.next();
-    await expect(start.title()).toHaveText("All set");
+    await expect(start.title()).toHaveText("Your kitchen is ready");
 
     await page.goBack();
     await expect(start.title()).toHaveText("Who cooks?");
     await page.goBack();
     await expect(start.title()).toHaveText("What do you cook?");
     await page.goBack();
-    await expect(start.title()).toHaveText("Who eats at home?");
+    await expect(start.title()).toHaveText("Who's at the table?");
     await expect(start.people()).toHaveCount(2);
     await page.goBack();
-    await expect(start.title()).toHaveText("Where do you live?");
+    await expect(start.title()).toHaveText("First, where's your kitchen?");
     await expect(start.country("Singapore")).toBeChecked();
   });
 });

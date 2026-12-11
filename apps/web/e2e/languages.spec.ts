@@ -26,7 +26,7 @@ test.describe("English to start, other languages coming soon", () => {
     await kitchen.savedLanguage("mr");
     await kitchen.open();
     await expect(kitchen.emptyState()).toContainText(
-      "Choose what you cook, then add what's in your kitchen.",
+      "Tell us what you cook and what you've got, and the ideas start rolling in.",
     );
   });
 

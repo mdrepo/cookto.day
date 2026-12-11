@@ -62,6 +62,8 @@ describe("6. change in the chat", () => {
       value: sendIt.value,
       answers: null,
     });
-    expect(texts(e.to(PLANNER_CHAT))).toEqual(["That's done already."]);
+    expect(texts(e.to(PLANNER_CHAT))).toEqual([
+      "Already done, you're one step ahead of me.",
+    ]);
   });
 });

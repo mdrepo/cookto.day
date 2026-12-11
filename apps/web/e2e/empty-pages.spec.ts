@@ -63,7 +63,7 @@ test.describe("Empty pages", () => {
     const k = new Cooking(page);
     await k.start();
     await expect(page.getByRole("main")).toContainText(
-      "Choose what you cook, then add what's in your kitchen.",
+      "Tell us what you cook and what you've got, and the ideas start rolling in.",
     );
     await expect(page.getByRole("main")).not.toContainText(/bill/i);
   });

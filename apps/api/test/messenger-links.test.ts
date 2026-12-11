@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { linkStatus, makeLink, unlink } from "../src/messenger/links.js";
 import { send } from "../src/messenger/send.js";
 import { webhook } from "../src/messenger/webhook.js";
-import { WORDS } from "../src/messenger/words.js";
+import { NOT_UNDERSTOOD, WORDS } from "../src/messenger/words.js";
 import { incoming, linked } from "./messenger-flow.js";
 import { ask, type Harness, harness, T0 } from "./messenger-support.js";
 
@@ -140,7 +140,10 @@ describe("11. the webhook secret, and an update seen twice", () => {
     const c = await h.store.find("fake", "chat-1");
     const rows = await h.store.messages(c?.id ?? "");
     expect(rows.filter((r) => r.direction === "in")).toHaveLength(1);
-    expect(h.channel.deliveries).toHaveLength(1);
+    // One reply: since specs/284 it's two sentences, a message each.
+    expect(h.channel.deliveries.map((d) => d.message)).toEqual(
+      NOT_UNDERSTOOD.map((text) => ({ kind: "text", text })),
+    );
     expect(h.logged.at(-1)).toMatchObject({ outcome: "duplicate" });
   });
 });

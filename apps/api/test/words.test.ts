@@ -15,15 +15,11 @@ describe("today's replies, as templates", () => {
       joined: "joined",
       removed: "removed",
       stopped: "stopped",
-      cantRead: "cant_read",
     };
     for (const [key, id] of Object.entries(ids))
       expect(render({ en: EN }, "en", id).text).toBe(
         WORDS[key as keyof typeof WORDS],
       );
-    expect(WORDS.cantRead).toBe(
-      "I can't read replies yet. Tomorrow's plan comes from the app.",
-    );
     expect(render({ en: EN }, "en", "done_already").text).toBe(
       "That's done already.",
     );

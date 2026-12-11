@@ -1,4 +1,5 @@
 import { AUTH_ROUTES } from "./auth/routes.js";
+import { sessionAuth } from "./auth/session.js";
 import { HOUSEHOLD_ROUTES } from "./household/routes.js";
 import { SYNC_ROUTES } from "./household/sync.js";
 import { json, problem } from "./http.js";
@@ -43,7 +44,14 @@ const ROUTES: Route[] = [
   {
     method: "POST",
     matches: exact("/api/receipts/read"),
-    answer: readReceipt,
+    // The session sign-in made, once there's a messenger (specs/281).
+    answer: (request, deps) =>
+      readReceipt(
+        request,
+        deps.messenger === null
+          ? deps
+          : { ...deps, auth: sessionAuth(deps.messenger) },
+      ),
   },
   ...[
     ...MESSENGER_ROUTES,

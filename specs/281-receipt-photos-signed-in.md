@@ -2,7 +2,7 @@
 
 - **Issue:** #281
 - **Approval:** a code owner merging the PR that adds this file. Write no tests or code until it's merged.
-- **Where it lives:** `apps/api/src/index.ts`: the `auth` that `POST /api/receipts/read` gets is the session sign-in made ([spec #216](216-sign-in-telegram.md)), read with `accountOf()` (`apps/api/src/auth/session.ts`), and its household from `households.get()`, in place of `noSignInYet`. `apps/api/src/auth.ts` keeps the `Auth` shape the route already uses (`account`, `household`). The route's five layers in `apps/api/src/receipts/read.ts` don't change. No app change.
+- **Where it lives:** `apps/api/src/auth/session.ts`: `sessionAuth()`, the session sign-in made ([spec #216](216-sign-in-telegram.md)), read with `accountOf()`, and its household from `households.get()`, in the `Auth` shape the route already uses (`account`, `household`). `apps/api/src/router.ts`: `POST /api/receipts/read` asks it whenever the messenger is set up, in place of `noSignInYet`. The route's five layers in `apps/api/src/receipts/read.ts` don't change. No app change.
 
 ## Why
 
@@ -17,7 +17,7 @@
 
 ## Acceptance criteria
 
-Criteria 1 to 3 are the API's own tests (`apps/api/test/`, with Gemini faked at its edge and a made-up receipt, never a real one), as #129's are. Criterion 4 is an e2e test, with the API faked in the browser.
+All three are the API's own tests (`apps/api/test/`, through the API's router, with sign-in's and households' stores faked as their other tests fake them, Gemini faked at its edge, and a made-up receipt, never a real one), as #129's are. The app doesn't change, and its e2e tests fake the API, so an e2e test couldn't tell the bug from the fix.
 
 ### 1. signed in with a household, the photo is read
 
@@ -37,12 +37,6 @@ Criteria 1 to 3 are the API's own tests (`apps/api/test/`, with Gemini faked at 
 - **Given** receipt photos are on
 - **When** a photo comes with no session cookie, with a session that has ended, or with the session of an account that has no household
 - **Then** the API answers 401 `signed-out`, nothing is sent to Gemini, and nothing is counted
-
-### 4. a signed-in planner adds a receipt from Today
-
-- **Given** Mayur is signed in with a household, and has agreed once to photos going to Gemini
-- **When** he presses "Add a receipt" on Today and chooses a photo of a receipt
-- **Then** he sees "Found in your receipt", not "Sign in to read receipt photos"
 
 ## Words
 

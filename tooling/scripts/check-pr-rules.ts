@@ -88,7 +88,13 @@ const specsOnBase = git(
   .split("\n")
   .filter(Boolean);
 problems.push(
-  ...checkApprovedSpec(changed, exemption, linkedIssue(body), specsOnBase),
+  ...checkApprovedSpec(
+    changed,
+    exemption,
+    linkedIssue(body),
+    specsOnBase,
+    commits,
+  ),
 );
 const tdd = checkTddCommits(commits, exemption);
 problems.push(...tdd.problems);

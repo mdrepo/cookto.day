@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { cancel, send } from "../src/messenger/send.js";
 import { webhook } from "../src/messenger/webhook.js";
-import { WORDS } from "../src/messenger/words.js";
+import { NOT_UNDERSTOOD, withApp } from "../src/messenger/words.js";
 import { incoming, linked } from "./messenger-flow.js";
 import { ask, type Harness, harness, T0 } from "./messenger-support.js";
 
@@ -94,6 +94,7 @@ describe("12. sending, now and later", () => {
   });
 });
 
+// specs/284: the answer is a way forward now, and a stranger gets the welcome.
 describe("15. anything else is kept, and answered once", () => {
   test.each([
     ["a text", { kind: "text", text: "thanks!" }],
@@ -113,16 +114,16 @@ describe("15. anything else is kept, and answered once", () => {
     expect(rows.filter((r) => r.direction === "in").map((r) => r.kind)).toEqual(
       [event.kind],
     );
-    expect(h.channel.deliveries.map((d) => d.message)).toEqual([
-      { kind: "text", text: WORDS.cantRead },
-    ]);
+    expect(h.channel.deliveries.map((d) => d.message)).toEqual(
+      NOT_UNDERSTOOD.map((text) => ({ kind: "text", text })),
+    );
     expect(h.logged.at(-1)).toMatchObject({
       kind: event.kind,
       outcome: "kept",
     });
   });
 
-  test("a stranger gets the same line, and nothing is kept", async () => {
+  test("a stranger gets the welcome, and nothing is kept", async () => {
     const u = h.channel.update({
       id: "u6",
       chat: "who",
@@ -132,7 +133,7 @@ describe("15. anything else is kept, and answered once", () => {
     expect(h.channel.deliveries).toEqual([
       {
         chat: "who",
-        message: { kind: "text", text: WORDS.cantRead },
+        message: withApp("welcome"),
         edits: undefined,
       },
     ]);

@@ -6,7 +6,7 @@ import { commanded } from "./commands.js";
 import { iso, type MessengerDeps } from "./deps.js";
 import { setMenus, setPlannerMenu } from "./menus.js";
 import { receiptFile, receiptPhoto } from "./receipt-photo.js";
-import { withApp, WORDS } from "./words.js";
+import { NOT_UNDERSTOOD, withApp, WORDS } from "./words.js";
 
 // POST /api/messenger/telegram (spec #207): what the cook sends. The
 // messenger verifies and records; this decides. Start with a code signs the
@@ -170,8 +170,9 @@ async function handle(d: MessengerDeps, got: Received): Promise<string> {
     return "stopped";
   }
   if (event.kind === "command") return commanded(d, got, event.name);
+  // Someone new who writes before Start gets what Start gives (specs/284).
   if (conversation === null) {
-    await tell(d, chat, WORDS.cantRead);
+    await welcomed(d, got);
     return "stranger";
   }
   // The cook's name, from her tap or her words (specs/270); a planner's
@@ -188,7 +189,7 @@ async function handle(d: MessengerDeps, got: Received): Promise<string> {
   if (receipts && event.kind === "photo")
     return receiptPhoto(d, got, event.ref);
   if (receipts && event.kind === "file") return receiptFile(d, got);
-  await reply(d, conversation.id, WORDS.cantRead);
+  for (const line of NOT_UNDERSTOOD) await reply(d, conversation.id, line);
   return "kept";
 }
 

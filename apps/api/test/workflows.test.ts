@@ -8,7 +8,8 @@ import { button, engine } from "./workflow-support.js";
 // runs and the floor; expiry; and the two switches.
 
 const DONE = "That's done already.";
-const CANT = "I can't read replies yet. Tomorrow's plan comes from the app.";
+// specs/284: a message no question took gets a way forward.
+const CANT = ["I didn't catch that.", "Type / to see what I can do."];
 const later = (minutes: number) =>
   new Date(Date.parse("2026-10-21T15:00:00.000Z") + minutes * 60_000);
 
@@ -68,7 +69,7 @@ describe("stale and forged buttons", () => {
     await e.press(button(id, "ask", "yes"));
     expect(e.said()).toEqual([DONE]);
     await e.press("plan:looks-good");
-    expect(e.said()).toEqual([CANT]);
+    expect(e.said()).toEqual(CANT);
     expect(e.calls).toEqual([]);
     expect((await e.w.runs.get(id))?.status).toBe("done");
   });
@@ -84,7 +85,7 @@ describe("the router's order", () => {
     e.said();
 
     await e.say({ kind: "text", text: "/help" });
-    expect(e.said()).toEqual([CANT]);
+    expect(e.said()).toEqual(CANT);
     expect((await e.w.runs.get(first))?.step).toBe("note");
 
     await e.press(button(second, "ask", "no"));
@@ -92,7 +93,7 @@ describe("the router's order", () => {
     expect((await e.w.runs.get(first))?.step).toBe("note");
 
     await e.say({ kind: "photo", ref: "f-1", caption: null });
-    expect(e.said()).toEqual([CANT]);
+    expect(e.said()).toEqual(CANT);
     expect((await e.w.runs.get(first))?.step).toBe("note");
 
     await e.say({ kind: "text", text: "hello" });

@@ -8,7 +8,7 @@ Closes #
 
 ## Spec
 
-<!-- specs/<issue>-<short-name>.md, already merged to main (that merge was the owner's approval). Or delete this section and claim an exemption below. -->
+<!-- specs/<issue>-<short-name>.md: this PR's first commit, which the owner approved with "ok spec" before the tests (ADR 0035), or already on main. Or delete this section and claim an exemption below. -->
 
 ## Exemption
 

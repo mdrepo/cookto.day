@@ -34,6 +34,7 @@ Exempt from Spec and Red: changes with no behaviour change (docs, dependency bum
 
 ## Consequences
 
+- Phase 0's gate is amended by [0035](0035-spec-first-in-one-pr.md): the spec can also come in the same PR, as its own `docs:` commit before the tests, approved by the owner before the tests are written.
 - Every behaviour change is proven to go from failing to passing.
 - Slower for trivial changes; the exemptions keep this bounded.
 - `tdd:verify` runs tests against `main`'s source in a temporary git worktree.

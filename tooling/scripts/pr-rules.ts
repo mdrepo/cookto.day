@@ -198,15 +198,16 @@ export function linkedIssue(body: string): number | null {
 
 /**
  * ADR 0002, phase 0, made enforceable: a behaviour change needs a spec that a
- * code owner approved, and the approval is merging it. So the spec for the
- * PR's issue must already be on the base branch (specs/ is code-owned), not
- * added by the same PR.
+ * code owner approved. Either it's already on the base branch (specs/ is
+ * code-owned), or (ADR 0035) the PR adds it in its own `docs:` commit before
+ * any test or code, where the owner reads it and says "ok spec" first.
  */
 export function checkApprovedSpec(
   changedFiles: string[],
   exemption: Exemption | null,
   issue: number | null,
   specsOnBase: string[],
+  commits: Commit[] = [],
 ): string[] {
   if (exemption || !changedFiles.some((f) => SOURCE.test(f))) return [];
   if (issue === null) {
@@ -217,10 +218,23 @@ export function checkApprovedSpec(
   }
   const spec = new RegExp(`^specs/${issue}-.+\\.md$`);
   if (specsOnBase.some((f) => spec.test(f))) return [];
+  const firstWork = commits.findIndex((c) =>
+    c.files.some((f) => TEST_FILES.test(f) || SOURCE.test(f)),
+  );
+  const specFirst = commits
+    .slice(0, firstWork === -1 ? undefined : firstWork)
+    .some(
+      (c) =>
+        /^docs(\([a-z0-9-]+\))?: /.test(c.subject) &&
+        c.files.length > 0 &&
+        c.files.every((f) => spec.test(f)),
+    );
+  if (specFirst) return [];
   return [
-    `No approved spec for #${issue} on main (ADR 0002, phase 0). First open a separate PR ` +
-      `that only adds specs/${issue}-<short-name>.md (copy specs/TEMPLATE.md). A code owner ` +
-      `merging that PR is the approval. Then rebase this PR on main.`,
+    `No approved spec for #${issue} on main (ADR 0002, phase 0). Add specs/${issue}-<short-name>.md ` +
+      `(copy specs/TEMPLATE.md) in its own docs: commit before any test or code, and let a code owner ` +
+      `read it and say "ok spec" before the tests (ADR 0035). Or merge it first in a separate PR ` +
+      `and rebase this one on main.`,
   ];
 }
 

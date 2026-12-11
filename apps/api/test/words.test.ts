@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { EN, render } from "@cookto/templates";
-import { WORDS } from "../src/messenger/words.js";
+import { NOT_UNDERSTOOD, WORDS } from "../src/messenger/words.js";
 
 // specs/234, criterion 11: today's replies (specs #207, #216, #217) are
 // templates now, word for word; the routes send them from the templates,
@@ -20,6 +20,11 @@ describe("today's replies, as templates", () => {
       expect(render({ en: EN }, "en", id).text).toBe(
         WORDS[key as keyof typeof WORDS],
       );
+    // specs/284: what replaced "I can't read replies yet.", a message a line.
+    expect(NOT_UNDERSTOOD).toEqual([
+      "I didn't catch that.",
+      "Type / to see what I can do.",
+    ]);
     expect(render({ en: EN }, "en", "done_already").text).toBe(
       "That's done already.",
     );

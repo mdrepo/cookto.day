@@ -2,13 +2,11 @@
 // key here (TypeScript checks it), so a new string starts in this file
 // (ADR 0012).
 import { enSchedule } from "./en-schedule.js";
+import { enSetup } from "./en-setup.js";
 
 export const en = {
   languageLabel: "Language",
   languageSoon: "coming soon",
-  emptyTitle: "Your fridge is feeling a little lonely",
-  emptyBody:
-    "Tell us what you cook and what you've got, and the ideas start rolling in.",
   nothingHereYet: "Nothing here yet",
   setUpKitchen: "Set up your kitchen",
   setUpBody: "Three quick steps, then dinner ideas are on us.",
@@ -21,16 +19,11 @@ export const en = {
     "Add today's shopping, and we'll find dishes that use it before it wilts.",
   privacy:
     "Your fridge and family stay in this browser. A receipt photo is sent to be read only when you choose, and isn't kept.",
-  whereTitle: "First, where's your kitchen?",
-  whereBody: "It sets your currency.",
   comingSoon: "Coming soon",
   singapore: "Singapore",
   india: "India",
   uae: "United Arab Emirates",
   stepOf: "Step {n} of {total}",
-  whoTitle: "Who's at the table?",
-  whoBody:
-    "Tick the meals each person eats at home, and we'll plan exactly those.",
   adult: "Adult",
   child: "Child",
   toddler: "Toddler",
@@ -38,7 +31,6 @@ export const en = {
   nameOptional: "Name (optional)",
   meals: "Meals",
   removePerson: "Remove {name}",
-  nobody: "Add at least one hungry person.",
   breakfast: "Breakfast",
   morningSnack: "Morning snack",
   lunch: "Lunch",
@@ -291,6 +283,7 @@ export const en = {
     other: "use within {n} months",
   },
   ...enSchedule,
+  ...enSetup,
 };
 
 /** Words that change with a number: CLDR's plural forms, "other" always. */

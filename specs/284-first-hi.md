@@ -13,7 +13,7 @@ Most people who find the bot type "hi" before they notice the Start button. Toda
 - **A stranger's message is a Start.** Text or a photo from a chat the API doesn't know gets exactly what Start with no code gets: the welcome with "Set up your kitchen", or "You're set up." with "Open cookto.day" when that Telegram user already has a household. Nothing is made or kept: no account, no conversation, and the photo isn't read.
 - **A member hears what the bot can do.** A planner's or the cook's text that no question is waiting for gets "I didn't catch that." / "Type / to see what I can do.", two messages, one sentence each ([specs/270](270-the-bot-talks-like-a-person.md)). A phone's own link (no member) gets the same.
 - **What already works stays.** A question waiting for an answer (what ran out, how many guests) still takes the text. A member's photo is still a receipt ([specs/277](277-receipt-photo-in-telegram.md)). Commands, Start with a code, and /stop are unchanged.
-- **Tests that expect the old text change.** `apps/api/test/workflows.test.ts` and `words.test.ts` check for "I can't read replies yet." Merging this spec approves changing those lines to the new reply, in the change's `test:` commit.
+- **Tests that expect the old text change.** `apps/api/test/workflows.test.ts`, `words.test.ts` and `messenger-send.test.ts` (spec #207, criterion 15) check for "I can't read replies yet." Approving this spec approves changing those lines to the new reply, in the change's `test:` commits.
 
 ## Acceptance criteria
 

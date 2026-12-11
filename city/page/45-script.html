@@ -179,8 +179,8 @@
           ? zoom.focus && zoom.open.has(zoom.focus)
             ? zoom.focus
             : null
-          : nearestBlock();
-    const key = `${zoom.city}|${b?.id}|${sel}`;
+          : (zoom.inside ?? nearestBlock());
+    const key = `${zoom.city}|${b?.id}|${sel}|${zoom.inside?.id}`;
     if (key === whereKey) return;
     whereKey = key;
     const nav = $("where"),

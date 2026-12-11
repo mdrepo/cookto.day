@@ -219,7 +219,10 @@
   };
   // Zoom levels: from far away each block is one shape (43-script); its
   // buildings rise when you come close, or when the block is opened.
-  const zoom = { city: false, open: new Set(), focus: null };
+  const zoom = { city: false, open: new Set(), focus: null, inside: null };
+  // Inside a block (#286): the rest of the city steps back while no trace is lit.
+  const outside = (i) =>
+    !!zoom.inside && blockOf[i] !== zoom.inside && !focusActive();
   const atLevel = (i) => !zoom.city || zoom.open.has(blockOf[i]);
   const rise = new Float32Array(N),
     riseTo = new Float32Array(N),

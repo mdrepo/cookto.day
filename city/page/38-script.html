@@ -13,7 +13,9 @@
     } else if (e.key === "f" || e.key === "F") fit();
     else if (e.key === "Escape") {
       state.pathFrom = -1;
-      select(-1, false);
+      // Nothing picked inside a block: Escape steps back out to the city.
+      if (state.sel < 0 && zoom.inside) goCity();
+      else select(-1, false);
     } else if (e.key === "ArrowLeft" || e.key === "a") panBy(-1, 0);
     else if (e.key === "ArrowRight" || e.key === "d") panBy(1, 0);
     else if (e.key === "ArrowUp" || e.key === "w") panBy(0, 1);

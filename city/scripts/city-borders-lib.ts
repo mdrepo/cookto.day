@@ -137,6 +137,10 @@ function trade(_: Scan, r: Roads): Gate {
 
 function oneway(_: Scan, r: Roads): Gate {
   const rank = (n: CityNode) => RANK[n.layer];
+  // The app shell puts the screens together (screens.ts lists them), so its
+  // roads down to a screen run the right way, whatever kind of file it is (#286).
+  const shell = (a: CityNode, b: CityNode) =>
+    a.group === "app shell" && b.layer === "screens";
   return {
     id: "oneway",
     adr: "0022",
@@ -149,7 +153,7 @@ function oneway(_: Scan, r: Roads): Gate {
     through: r.pairs(layer("usecases"), layer("data", "engine")),
     today: "",
     over: r
-      .where((a, b) => (rank(b) ?? -1) > (rank(a) ?? 99))
+      .where((a, b) => !shell(a, b) && (rank(b) ?? -1) > (rank(a) ?? 99))
       .map((p) => r.item(p, "runs back up the layers")),
   };
 }

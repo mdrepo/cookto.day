@@ -93,7 +93,14 @@
         zoom.city &&
         !m.b.classList.contains("bad") &&
         state.alarm?.gate?.id !== m.id;
-      const p = quiet ? null : proj(m.at.x, m.at.y, m.at.z);
+      const away =
+        zoom.inside &&
+        !focusActive() &&
+        (m.at.x < zoom.inside.x0 - 3 ||
+          m.at.x > zoom.inside.x1 + 3 ||
+          m.at.z < zoom.inside.z0 - 3 ||
+          m.at.z > zoom.inside.z1 + 3);
+      const p = quiet || away ? null : proj(m.at.x, m.at.y, m.at.z);
       if (!p) {
         m.b.hidden = true;
         continue;

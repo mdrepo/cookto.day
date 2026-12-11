@@ -82,7 +82,10 @@ const APP_SCRIPTS = /^apps\/[^/]+\/scripts\//;
  * check scripts, whose own tests live in tooling/test/.
  */
 export const isVerifiableCode = (f: string) =>
-  isSourceFile(f) || APP_SCRIPTS.test(f) || f.startsWith("tooling/scripts/");
+  isSourceFile(f) ||
+  APP_SCRIPTS.test(f) ||
+  f.startsWith("tooling/scripts/") ||
+  f.startsWith("city/scripts/");
 const isTestCommit = (c: Commit) =>
   /^test(\([a-z0-9-]+\))?!?: /.test(c.subject);
 

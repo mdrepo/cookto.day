@@ -178,7 +178,8 @@
     for (const b of blocks) {
       if (
         state.hidden.has(b.district) ||
-        !b.ids.some((i) => nodes[i].added <= state.time)
+        !b.ids.some((i) => nodes[i].added <= state.time) ||
+        (zoom.inside && b !== zoom.inside && !focusActive())
       )
         continue;
       const at = proj(b.x0, 0.4, b.z1 + 0.6);
@@ -210,17 +211,19 @@
         : ranked;
     const budget = focusActive()
       ? 80
-      : zoom.city
-        ? 0
-        : camDist > 220
+      : zoom.inside
+        ? 60
+        : zoom.city
           ? 0
-          : camDist > 120
-            ? 14
-            : 60;
+          : camDist > 220
+            ? 0
+            : camDist > 120
+              ? 14
+              : 60;
     let shown = 0;
     for (const i of list) {
       if (shown >= budget && i !== state.hover) break;
-      if (!visible(i) || rise[i] < 0.5) continue;
+      if (!visible(i) || rise[i] < 0.5 || outside(i)) continue;
       const at = proj(X[i], H[i] * rise[i] + 0.6, Z[i]);
       if (!at) continue;
       const n = nodes[i],

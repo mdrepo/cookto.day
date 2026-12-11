@@ -12,8 +12,9 @@
     const mesh = new THREE.Mesh(
       geo,
       new THREE.MeshStandardMaterial({
-        color: c.clone().lerp(BG, 0.2),
-        emissive: c.clone().multiplyScalar(0.22),
+        // Lit enough to read from far away, against a dark ground (#286).
+        color: c.clone().lerp(BG, 0.05),
+        emissive: c.clone().multiplyScalar(0.45),
         roughness: 0.75,
         transparent: true,
         opacity: 0,
@@ -103,6 +104,7 @@
     if (far !== zoom.city) {
       zoom.city = far;
       if (!far) zoom.open.clear();
+      else zoom.inside = null;
       refreshRise();
       paint();
     }
@@ -153,6 +155,7 @@
     showDistrict(b.district);
     zoom.open.add(b);
     zoom.focus = b;
+    zoom.inside = b;
     refreshRise();
     paint();
     const d = camera.position.clone().sub(controls.target).normalize();
@@ -169,7 +172,9 @@
     select(-1, false);
     zoom.open.clear();
     zoom.focus = null;
+    zoom.inside = null;
     refreshRise();
+    paint();
     fit();
   }
 </script>

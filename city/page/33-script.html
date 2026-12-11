@@ -10,10 +10,11 @@
       tmp.lerp(BG, on ? 0.08 : 0.48);
       if (f && !lit[i]) tmp.lerp(BG, 0.82);
       else if (f && lit[i] === 3) tmp.lerp(BG, 0.4);
+      else if (outside(i)) tmp.lerp(BG, 0.78);
       if (i === state.sel) tmp.copy(WHITE);
       bld.setColorAt(i, tmp);
       const lc =
-        on && !(f && !lit[i])
+        on && !(f && !lit[i]) && !outside(i)
           ? baseCol[i].clone().lerp(WHITE, 0.5)
           : tmp.clone().multiplyScalar(0);
       lCol.set([lc.r, lc.g, lc.b], i * 3);
@@ -31,7 +32,9 @@
             : litEdge[k]
               ? 0.5
               : 0.012
-          : 0.12;
+          : outside(e.s) || outside(e.t)
+            ? 0.02
+            : 0.12;
       const c = litEdge[k] === 2 ? RED : baseCol[e.s];
       rCol.set([c.r * a, c.g * a, c.b * a, c.r * a, c.g * a, c.b * a], j * 6);
     });

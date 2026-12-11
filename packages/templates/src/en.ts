@@ -32,9 +32,10 @@ export const EN: Catalogue = {
     kind: "text",
     body: "Stopped and deleted. Nothing more will come from me.",
   },
-  cant_read: {
+  // A message no question took (specs/284): a way forward.
+  not_understood: {
     kind: "text",
-    body: "I can't read replies yet. Tomorrow's plan comes from the app.",
+    body: "I didn't catch that.\nType / to see what I can do.",
   },
   done_already: { kind: "text", body: "That's done already." },
   ...TOMORROW,

@@ -15,8 +15,10 @@ export const WORDS = {
   joined: say("joined"),
   removed: say("removed"),
   stopped: say("stopped"),
-  cantRead: say("cant_read"),
 } as const;
+
+/** A message no question took (specs/284): one sentence a message. */
+export const NOT_UNDERSTOOD = say("not_understood").split("\n");
 
 /**
  * A reply whose one button opens the app inside the chat, signing in there

@@ -61,7 +61,7 @@ bun run format         # fix formatting
 
 Every behaviour change follows the TDD workflow in [ADR 0002](docs/adr/0002-tdd-workflow.md). **Use the `tdd-change` skill** for the steps. In short:
 
-0. **Spec:** every change starts from a GitHub issue. Write `specs/<issue>-<name>.md` (Given/When/Then) in a PR of its own. **Then stop.** A code owner merging that PR is the approval.
+0. **Spec:** every change starts from a GitHub issue. Discuss the feature with the owner, then write `specs/<issue>-<name>.md` (Given/When/Then) as the first commit of the change's PR, a `docs:` commit with only that file. Push it and **stop**: write no tests until the owner says "ok spec" ([ADR 0035](docs/adr/0035-spec-first-in-one-pr.md)). The spec, the tests and the code are one PR, each in its own commits.
 1. **Red:** one e2e test per criterion (in `apps/web/e2e/`), plus unit tests for new pure functions (in `packages/engine/test/`). Commit only tests, as `test: ...`.
 2. **Green:** the smallest code change that passes. Do not touch test files.
 3. **Refactor:** tidy up while staying green.

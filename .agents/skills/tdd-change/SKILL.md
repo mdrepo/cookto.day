@@ -11,14 +11,14 @@ Read `AGENTS.md` first if you haven't.
 
 ## Phase 0: Spec, then stop
 
-1. Work from a GitHub issue (`gh issue view <n>`). If there isn't one, stop and ask for it: every behaviour change starts from an issue. On a branch named `<n>-spec`, copy `specs/TEMPLATE.md` to `specs/<n>-<short-name>.md`.
+1. Work from a GitHub issue (`gh issue view <n>`). If there isn't one, stop and ask for it: every behaviour change starts from an issue. Discuss the feature with the human first: who it's for, what they do and see, how we'll know it works. Then, on a branch named `<n>-<short-name>`, copy `specs/TEMPLATE.md` to `specs/<n>-<short-name>.md`.
 2. Write the acceptance criteria as **Given / When / Then in the user's words**: what they do and what they see. Not implementation ("the function returns...").
    - Good: *Given spinach bought 4 days ago (keeps 5 days) and paneer bought yesterday, when they open today's suggestions, then Palak Paneer is first and says "Spinach: use by tomorrow".*
    - Bad: *`rankDishes` sorts by `daysLeft`.*
 3. Say which words are new, and that they need Hindi, Marathi and Arabic too (ADR 0012).
-4. Commit it as `docs: spec for #<n>` and open a PR containing only the spec, with `Refs #<n>` in the description.
-5. **Stop.** Tell the human the spec PR is ready for a code owner. **Merging it is the approval**; nothing else counts, including the person you're working with saying it's fine. Don't write tests or code until it's merged.
-6. Once it's merged: `git switch main && git pull`, then start a new branch `<n>-<short-name>` for the tests and code.
+4. Commit it on its own as `docs: spec for #<n>` (only the spec file in that commit), push, and open the change's PR with `Closes #<n>` in the description. The tests and code come later in the same PR ([ADR 0035](../../../docs/adr/0035-spec-first-in-one-pr.md)).
+5. **Stop.** Tell the human the spec is ready to read. **A code owner saying "ok spec" is the approval.** Until then, change the spec only in more `docs:` commits, and write no tests or code.
+6. Once they say "ok spec", carry on in the same branch and PR with Phase 1.
 
 ## Phase 1: Red (failing tests, committed alone)
 

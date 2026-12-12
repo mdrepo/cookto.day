@@ -1,0 +1,173 @@
+<script>
+  // ---------- The houses (#291) ----------
+  // A house per file, its model by size (city-village-lib: cottage, house
+  // or tall), roofs in the block's colour, windows lit when it's tested.
+  // The invisible boxes (bld) still take the taps; the houses follow them:
+  // they rise, grow when picked and dim in a trace, every frame (33-script).
+  const MODELS = {
+    cottage: ["house-gable", "stone-house", "sawmill"],
+    house: ["house-dormer", "blacksmith", "inn", "stable"],
+    tall: ["bell-tower", "mill"],
+  };
+  // A house with a screen on it takes its size's model with the widest wall.
+  const widest = (size) =>
+    MODELS[size]
+      .filter((m) => KIT[m])
+      .reduce((a, b) => (wallOf(b).w > wallOf(a).w ? b : a));
+  const hash = (s) => {
+    let h = 2166136261;
+    for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return h >>> 0;
+  };
+  {
+    // a dish's crate: plain boards
+    const crate = new THREE.Group();
+    crate.add(
+      new THREE.Mesh(
+        new THREE.BoxGeometry(1, 0.7, 1).translate(0, 0.35, 0),
+        mat("#8a6a44"),
+      ),
+    );
+    KIT.crate = crate;
+  }
+  const litWin = new THREE.MeshStandardMaterial({
+    color: "#ffcf80",
+    emissive: "#ffb860",
+    emissiveIntensity: 2.2,
+    roughness: 0.6,
+  });
+  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+  const homes = []; // per building: { model, k, turn } or undefined
+  const towns = {}; // per model: { ids, parts: [{ mesh, at, role }] }
+  nodes.forEach((n, i) => {
+    const h = HOUSE.get(n.id);
+    if (!h) return;
+    const name = h.kind
+      ? h.kind === "stall"
+        ? "market-stand"
+        : "crate"
+      : h.picture
+        ? widest(h.size)
+        : MODELS[h.size][hash(n.id) % MODELS[h.size].length];
+    if (!KIT[name]) return;
+    const t = (towns[name] ??= { ids: [] });
+    homes[i] = {
+      model: name,
+      k: t.ids.length,
+      turn: Math.PI - h.facing + ((hash(n.id + "w") % 100) / 100 - 0.5) * 0.08,
+      roof: new THREE.Color(KIND[n.layer].color).multiplyScalar(0.62),
+      lit: !!h.lit,
+      house: h,
+    };
+    t.ids.push(i);
+  });
+  for (const [name, t] of Object.entries(towns)) {
+    const f = fitOf(name);
+    const door = new THREE.Matrix4().makeRotationY(DOOR_TURN[name] ?? 0);
+    t.f = f;
+    t.parts = [];
+    for (const p of f.parts) {
+      const at = door.clone().multiply(p.at);
+      const mname = p.m.material.name ?? "";
+      const roles = /^Windows/.test(mname)
+        ? ["dark", "lit"]
+        : /^RoofTiles/.test(mname)
+          ? ["roof"]
+          : ["wall"];
+      for (const role of roles) {
+        const material =
+          role === "lit"
+            ? litWin
+            : role === "roof"
+              ? Object.assign(p.m.material.clone(), {
+                  color: new THREE.Color("#ffffff"),
+                })
+              : p.m.material;
+        const mesh = new THREE.InstancedMesh(
+          p.m.geometry,
+          material,
+          t.ids.length,
+        );
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.frustumCulled = false;
+        t.ids.forEach((i, k) =>
+          mesh.setColorAt(k, role === "roof" ? homes[i].roof : WHITE),
+        );
+        scene.add(mesh);
+        t.parts.push({ mesh, at, role });
+      }
+    }
+    for (const i of t.ids) H[i] = f.h * W[i];
+  }
+  bld.visible = false;
+  roofs.visible = false;
+  lights.visible = false;
+
+  const houseM = new THREE.Matrix4(),
+    partM = new THREE.Matrix4(),
+    shown = new Float32Array(N).fill(-1);
+  const houseQ = new THREE.Quaternion(),
+    up = new THREE.Vector3(0, 1, 0);
+  function houseMatrix(i, s, out) {
+    const h = homes[i];
+    houseQ.setFromAxisAngle(up, h.turn);
+    const k = Math.max(1e-4, W[i] * s);
+    return out.compose(
+      new THREE.Vector3(X[i], 0.3, Z[i]),
+      houseQ,
+      new THREE.Vector3(k, k, k),
+    );
+  }
+  // Called at the end of update(): move the houses that changed.
+  function villageUpdate() {
+    const dirty = new Set();
+    for (let i = 0; i < N; i++) {
+      const h = homes[i];
+      if (!h) continue;
+      const s =
+        rise[i] * (i === state.sel ? 1.08 : i === state.hover ? 1.04 : 1);
+      if (s === shown[i]) continue;
+      shown[i] = s;
+      houseMatrix(i, s, houseM);
+      for (const p of towns[h.model].parts) {
+        const off =
+          (p.role === "lit" && !h.lit) || (p.role === "dark" && h.lit);
+        p.mesh.setMatrixAt(
+          h.k,
+          off || s < 0.02 ? ZERO : partM.multiplyMatrices(houseM, p.at),
+        );
+      }
+      dirty.add(h.model);
+      posterMove(i, s);
+    }
+    for (const m of dirty)
+      for (const p of towns[m].parts) p.mesh.instanceMatrix.needsUpdate = true;
+  }
+  // Called at the end of paint(): a trace dims what it doesn't reach.
+  const tint = new THREE.Color();
+  function villagePaint() {
+    const f = focusActive();
+    // a line per import only while a trace is lit: the village's roads are 32d's
+    roads.visible = f;
+    showRoads(f);
+    for (let i = 0; i < N; i++) {
+      const h = homes[i];
+      if (!h) continue;
+      const k =
+        i === state.sel
+          ? 1.45
+          : f && !lit[i]
+            ? 0.22
+            : f && lit[i] === 3
+              ? 0.55
+              : 1;
+      for (const p of towns[h.model].parts) {
+        tint.copy(p.role === "roof" ? h.roof : WHITE).multiplyScalar(k);
+        p.mesh.setColorAt(h.k, tint);
+      }
+    }
+    for (const t of Object.values(towns))
+      for (const p of t.parts) p.mesh.instanceColor.needsUpdate = true;
+  }
+</script>

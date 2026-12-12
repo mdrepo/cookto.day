@@ -6,6 +6,7 @@ import { board } from "./city-notices-lib.js";
 import { people } from "./city-people-lib.js";
 import { takePictures } from "./city-pictures.js";
 import { skills, specs, stamps } from "./city-room-lib.js";
+import { FEATURES, village } from "./city-village-lib.js";
 
 // bun run city: draws the repo as a night city, every file a building, into
 // .build/city/index.html (open it in a browser), with graph.json beside it.
@@ -86,6 +87,29 @@ const crew = people({
   ask,
 });
 
+const pictures = process.argv.includes("--no-pictures")
+  ? { screens: {}, kit: {} }
+  : await takePictures(process.cwd());
+// The village (#291): its layout, and the free models it's built from, put
+// in the page so it opens straight from the folder. A house's picture is
+// named, not copied: the page finds it in pictures.screens.
+const town = village(graph, {
+  files,
+  pictures: Object.fromEntries(
+    Object.keys(pictures.screens).map((f) => [f, `screens/${f}`]),
+  ),
+  over:
+    notices.notices.find((n) => n.title === "Roads over a wall")?.items ?? [],
+});
+const kit3d = Object.fromEntries(
+  readdirSync("city/kit")
+    .filter((f) => f.endsWith(".glb"))
+    .map((f) => [
+      f.replace(/\.glb$/, ""),
+      `data:model/gltf-binary;base64,${readFileSync(join("city/kit", f)).toString("base64")}`,
+    ]),
+);
+
 const head = history.commits[history.commits.length - 1];
 const data = {
   repo: "cookto.day",
@@ -97,18 +121,21 @@ const data = {
   ...notices,
   people: crew,
   // The town hall's filing cabinet and the workshop (#252).
-  pictures: process.argv.includes("--no-pictures")
-    ? { screens: {}, kit: {} }
-    : await takePictures(process.cwd()),
+  pictures,
   specs: specs(repoNow),
   skills: skills(repoNow),
   stamps: stamps(repoNow),
+  features: FEATURES,
+  village: town,
+  kit3d,
 };
 const page = readdirSync(PARTS)
   .filter((f) => f.endsWith(".html"))
   .sort()
   .map((f) => readFileSync(join(PARTS, f), "utf8"))
   .join("\n")
+  // The parts wait for three.js, a module, and run in order (99-boot).
+  .replace(/<script>/g, '<script type="text/x-city">')
   // Inside a <script>, "</" would end it early.
   .replace("__GRAPH__", JSON.stringify(data).replace(/<\//g, "<\\/"));
 

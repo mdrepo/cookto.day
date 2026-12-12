@@ -14,10 +14,11 @@ describe("limitFor", () => {
     expect(limitFor(path)).toBe(limit);
   });
 
-  test("leaves out the lockfile and images", () => {
+  test("leaves out the lockfile, images and 3D models", () => {
     expect(limitFor("bun.lock")).toBeNull();
     expect(limitFor("apps/web/src/brand/icon-180.png")).toBeNull();
     expect(limitFor("apps/web/src/brand/favicon.svg")).toBeNull();
+    expect(limitFor("city/kit/pine.glb")).toBeNull();
   });
 });
 

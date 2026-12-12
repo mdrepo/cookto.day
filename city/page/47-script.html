@@ -8,6 +8,7 @@
     c.height = h;
     draw(c.getContext("2d"));
     const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
     return new THREE.MeshPhysicalMaterial({
       map: t,
       roughness: 0.35,

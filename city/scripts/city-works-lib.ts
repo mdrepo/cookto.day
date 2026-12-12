@@ -11,34 +11,52 @@ import type { CityEdge, CityNode, Repo } from "./city-graph-lib.js";
 const TEST = /\/(test|e2e)\/.*\.ts$/;
 const INSPECTED_LAYERS = new Set(["engine", "usecases", "data", "api"]);
 
-/** The works with no unit test file of their own. */
-export function uninspected(nodes: CityNode[], files: string[]): NoticeItem[] {
+/**
+ * Whether a source file has a unit test file of its own in its workspace's
+ * test/ folder: settings-beans.test.ts covers settings.ts, telegram.test.ts
+ * covers telegram-update.ts, and a test named after a folder covers it.
+ * `tsx` also counts .test.tsx files (the design kit's).
+ */
+export function ownTests(files: string[], tsx = false) {
   const byWorkspace = new Map<string, string[]>();
+  const re = tsx
+    ? /^((?:apps|packages|db)\/[^/]+)\/test\/(.*)\.test\.tsx?$/
+    : /^((?:apps|packages|db)\/[^/]+)\/test\/(.*)\.test\.ts$/;
   for (const f of files) {
-    const m = /^((?:apps|packages|db)\/[^/]+)\/test\/(.*)\.test\.ts$/.exec(f);
+    const m = re.exec(f);
     if (m?.[1] && m[2])
       byWorkspace.set(m[1], [...(byWorkspace.get(m[1]) ?? []), basename(m[2])]);
   }
-  // settings-beans.test.ts covers settings.ts; telegram.test.ts covers telegram-update.ts.
   const covers = (t: string, s: string) =>
     !!s &&
     (t === s ||
       t.startsWith(`${s}-`) ||
       (s.length >= 4 && t.startsWith(s)) ||
       (t.length >= 4 && s.startsWith(t)));
+  return (id: string): boolean | null => {
+    const m = /^((?:apps|packages)\/[^/]+)\/src\/(.*)\.tsx?$/.exec(id);
+    if (!m?.[1] || !m[2]) return null;
+    const name = basename(m[2]);
+    const dir = m[2].includes("/") ? (m[2].split("/")[0] ?? "") : "";
+    const tests = byWorkspace.get(m[1]) ?? [];
+    return tests.some((t) => covers(t, name) || covers(t, dir));
+  };
+}
+
+/** The works with no unit test file of their own. */
+export function uninspected(nodes: CityNode[], files: string[]): NoticeItem[] {
+  const tested = ownTests(files);
   return nodes.flatMap((n) => {
     if (!n.info.path || !INSPECTED_LAYERS.has(n.layer)) return [];
     if (n.group === "IndexedDB adapter" || n.group === "testing") return [];
-    const m = /^((?:apps|packages)\/[^/]+)\/src\/(.*)\.tsx?$/.exec(n.id);
-    if (!m?.[1] || !m[2]) return [];
-    const name = basename(m[2]);
-    if (name === "index") return [];
-    const dir = m[2].includes("/") ? (m[2].split("/")[0] ?? "") : "";
-    const tests = byWorkspace.get(m[1]) ?? [];
-    if (tests.some((t) => covers(t, name) || covers(t, dir))) return [];
+    const has = tested(n.id);
+    if (has === null || basename(n.id).replace(/\.tsx?$/, "") === "index")
+      return [];
+    if (has) return [];
+    const workspace = /^((?:apps|packages)\/[^/]+)\//.exec(n.id)?.[1];
     return [
       {
-        text: `${n.label} has no test file of its own in ${m[1]}/test`,
+        text: `${n.label} has no test file of its own in ${workspace}/test`,
         ids: [n.id],
       },
     ];

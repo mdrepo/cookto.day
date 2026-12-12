@@ -5,7 +5,7 @@
 /** A component: a .tsx file in an app's or a package's src/. */
 const COMPONENT = /^(apps|packages)\/[^/]+\/src\/.+\.tsx$/;
 /** Not read as lines: the lockfile, which Bun writes, and images. */
-const SKIP = /^bun\.lock$|\.(png|jpe?g|gif|webp|ico|svg|woff2?|ttf|pdf)$/i;
+const SKIP = /^bun\.lock$|\.(png|jpe?g|gif|webp|ico|svg|woff2?|ttf|pdf|glb)$/i;
 
 export const COMPONENT_LIMIT = 150;
 export const FILE_LIMIT = 300;

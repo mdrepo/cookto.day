@@ -1,0 +1,241 @@
+<script>
+  // ---------- The village: the table and the gardens (#291) ----------
+  // A model village on a wooden table at night. Each block is a garden plot
+  // laid out by city-village-lib.ts: a stone edge, grass, a box hedge round
+  // the back and sides, a cobbled lane along each row with a picket fence
+  // and a gate at each door, bushes, trees and lamps. The models are free
+  // (city/kit/SOURCES.md), decoded by 99-boot into KIT, and drawn instanced.
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  BG.set("#0c0a10");
+  renderer.setClearColor(BG);
+  // a lamp-lit table needs no fog: the vignette darkens the edges instead
+  scene.fog.color.copy(BG);
+  scene.fog.near = 2000;
+  scene.fog.far = 4000;
+  grid.visible = false;
+  // the old dark plates give way to the gardens (their groups stay for 41-script)
+  for (const p of plates) for (const c of p.g.children) c.visible = false;
+
+  function canvasTex(w, h, draw, repeat = 1) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    draw(c.getContext("2d"), w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeat, repeat);
+    t.anisotropy = 8;
+    return t;
+  }
+  const speck = (g, w, h, n, colours) => {
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = colours[(rnd() * colours.length) | 0];
+      g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2);
+    }
+  };
+  const TEX = {
+    wood: canvasTex(
+      1024,
+      1024,
+      (g, w, h) => {
+        for (let y = 0; y < h; y += 128) {
+          g.fillStyle = `hsl(26, 28%, ${17 + rnd() * 5}%)`;
+          g.fillRect(0, y, w, 126);
+          for (let i = 0; i < 40; i++) {
+            g.strokeStyle = `rgba(30,16,8,${0.15 + rnd() * 0.25})`;
+            g.lineWidth = 1 + rnd() * 2;
+            g.beginPath();
+            const yy = y + rnd() * 126;
+            g.moveTo(0, yy);
+            for (let x = 0; x <= w; x += 64)
+              g.lineTo(x, yy + Math.sin(x / 90 + i) * 4);
+            g.stroke();
+          }
+          g.fillStyle = "rgba(10,5,2,0.8)";
+          g.fillRect(0, y + 126, w, 2);
+        }
+      },
+      14,
+    ),
+    grass: canvasTex(
+      512,
+      512,
+      (g, w, h) => {
+        g.fillStyle = "#3b5a32";
+        g.fillRect(0, 0, w, h);
+        speck(g, w, h, 26000, ["#2e4a28", "#476b3a", "#36532f", "#52773f"]);
+      },
+      30,
+    ),
+    cobble: canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = "#6e675c";
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 12)
+        for (let x = (y / 12) % 2 ? 6 : 0; x < w; x += 12) {
+          g.fillStyle = `hsl(35, 8%, ${36 + rnd() * 14}%)`;
+          g.beginPath();
+          g.roundRect(x + 1, y + 1, 10, 10, 3);
+          g.fill();
+        }
+    }),
+  };
+  const mat = (color, o = {}) =>
+    new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...o });
+  const VM = {
+    table: mat("#fff", { map: TEX.wood, roughness: 0.55 }),
+    board: mat("#fff", { map: TEX.grass, roughness: 1 }),
+    edge: mat("#1d2b21", { roughness: 0.6 }),
+    stone: mat("#7a7368"),
+    garden: mat("#c8dcb0", { map: TEX.grass, roughness: 1 }),
+    post: mat("#222226", { roughness: 0.5, metalness: 0.4 }),
+    bulb: new THREE.MeshStandardMaterial({
+      color: "#fff0c8",
+      emissive: "#ffd08a",
+      emissiveIntensity: 4,
+    }),
+  };
+
+  // The table, and the board the village is built on.
+  ground.material = VM.table;
+  ground.position.y = -1.2;
+  ground.receiveShadow = true;
+  const BOARD = {
+    x0: city.x0 - 4,
+    x1: city.x1 + 10,
+    z0: city.z0 - 4,
+    z1: city.z1 + 2,
+  };
+  {
+    const w = BOARD.x1 - BOARD.x0,
+      d = BOARD.z1 - BOARD.z0;
+    const board = new THREE.Mesh(
+      new THREE.RoundedBoxGeometry(w, 1.2, d, 3, 0.3),
+      [VM.edge, VM.edge, VM.board, VM.edge, VM.edge, VM.edge],
+    );
+    board.position.set(
+      (BOARD.x0 + BOARD.x1) / 2,
+      -0.6,
+      (BOARD.z0 + BOARD.z1) / 2,
+    );
+    board.receiveShadow = true;
+    scene.add(board);
+  }
+
+  // ---------- Instancing the kit ----------
+  // Each model is normalised once: footprint 1 across, base on y = 0.
+  const FIT = {};
+  function fitOf(name) {
+    if (FIT[name]) return FIT[name];
+    const root = KIT[name];
+    if (!root) return null;
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root),
+      size = box.getSize(new THREE.Vector3()),
+      c = box.getCenter(new THREE.Vector3());
+    const k = 1 / Math.max(size.x, size.z);
+    const norm = new THREE.Matrix4()
+      .makeScale(k, k, k)
+      .multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z));
+    const parts = [];
+    root.traverse((m) => {
+      if (m.isMesh) parts.push({ m, at: norm.clone().multiply(m.matrixWorld) });
+    });
+    return (FIT[name] = { parts, h: size.y * k, w: size.x * k, d: size.z * k });
+  }
+  // A batch of one model: put() each copy, then build() once.
+  function batch(name) {
+    const list = [];
+    return {
+      list,
+      put(x, y, z, turn = 0, sx = 1, sy = sx, sz = sx) {
+        const m = new THREE.Matrix4().compose(
+          new THREE.Vector3(x, y, z),
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            turn,
+          ),
+          new THREE.Vector3(sx, sy, sz),
+        );
+        list.push(m);
+      },
+      build() {
+        const f = fitOf(name);
+        if (!f || !list.length) return;
+        for (const p of f.parts) {
+          const im = new THREE.InstancedMesh(
+            p.m.geometry,
+            p.m.material,
+            list.length,
+          );
+          list.forEach((m, k) => im.setMatrixAt(k, m.clone().multiply(p.at)));
+          im.castShadow = im.receiveShadow = true;
+          scene.add(im);
+        }
+      },
+    };
+  }
+  // Plot-local (from city-village-lib) to the world: z flips (31-script).
+  const wx = (b, x) => b.x0 + x,
+    wz = (b, z) => b.z1 - z;
+
+  // The way each model's door faces, when it isn't +z.
+  const DOOR_TURN = { stable: Math.PI / 2 };
+  // Where a model's front wall is, door turned to +z: rays from the front
+  // find the widest flat part between the door and the eaves, once per
+  // model. A screen hangs there (32d), its name on a board above it.
+  const WALL = {};
+  function wallOf(name) {
+    if (WALL[name]) return WALL[name];
+    const g = new THREE.Group(),
+      door = new THREE.Matrix4().makeRotationY(DOOR_TURN[name] ?? 0);
+    for (const p of fitOf(name).parts) {
+      const m = new THREE.Mesh(p.m.geometry, p.m.material);
+      m.matrixAutoUpdate = false;
+      m.matrix.multiplyMatrices(door, p.at);
+      g.add(m);
+    }
+    g.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(g),
+      size = box.getSize(new THREE.Vector3());
+    const ray = new THREE.Raycaster(),
+      back = new THREE.Vector3(0, 0, -1);
+    const hit = (x, y) => {
+      ray.set(new THREE.Vector3(x, y, box.max.z + 2), back);
+      return ray.intersectObject(g, true)[0];
+    };
+    const base = size.y * 0.24,
+      top = size.y * 0.78,
+      solid = [];
+    for (let k = 0; k <= 40; k++) {
+      const x = box.min.x + (size.x * k) / 40,
+        a = hit(x, base + 0.02),
+        m = hit(x, (base + top) / 2),
+        b = hit(x, top - 0.02);
+      const flat = (p) => p && Math.abs(p.point.z - m.point.z) < 0.1;
+      if (m && flat(a) && flat(b)) solid.push(x);
+    }
+    let s0 = solid[0] ?? box.min.x + size.x * 0.25,
+      s1 = s0,
+      b0 = s0,
+      b1 = s0;
+    for (let k = 1; k < solid.length; k++) {
+      if (solid[k] - solid[k - 1] > size.x / 30) s0 = solid[k];
+      s1 = solid[k];
+      if (s1 - s0 > b1 - b0) [b0, b1] = [s0, s1];
+    }
+    if (b1 - b0 < 0.15)
+      [b0, b1] = [box.min.x + size.x * 0.25, box.max.x - size.x * 0.25];
+    // the screen is twice as tall as wide, with its board (a fifth of its
+    // width) above it, all on the flat part
+    const w = Math.min((top - base - 0.05) / 2.3, (b1 - b0) * 0.85),
+      cx = (b0 + b1) / 2;
+    let z = -Infinity;
+    for (const y of [base + 0.02, base + w, base + 2.3 * w])
+      z = Math.max(z, hit(cx, y)?.point.z ?? -Infinity);
+    return (WALL[name] = { cx, base, w, z: isFinite(z) ? z : box.max.z });
+  }
+</script>

@@ -50,12 +50,7 @@
   renderCheck();
   renderInspector();
   setTime(lastCommit);
-  fit();
-  if (flight) {
-    camera.position.copy(flight.toP);
-    controls.target.copy(flight.toT);
-    flight = null;
-  }
+  openView(); // 49g, #293
   updateZoom(1);
   for (let i = 0; i < N; i++) rise[i] = riseTo[i];
   update(0);
@@ -90,4 +85,6 @@
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+  // "Show me around" tapped while the city was still loading (49g).
+  if (intro.asked === "tour") showMeAround();
 </script>

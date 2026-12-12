@@ -121,20 +121,30 @@
       m.edge.material.opacity = 0.75 * m.k;
     }
   }
-  function roadLabels(put, proj, k) {
-    if (cityK < 0.5) return k;
-    for (const r of trunks.filter((t) => t.n >= 4).slice(0, 18)) {
-      const at = proj((r.a.cx + r.b.cx) / 2, 0.5, (r.a.cz + r.b.cz) / 2);
-      const text = String(r.n),
-        bw = text.length * 7 + 12;
-      if (!at || !put(at[0] - bw / 2, at[1] - 9, bw, 18)) continue;
-      const d = labelEl(k++);
-      d.className = "lbl road";
-      d.textContent = text;
-      d.style.transform = `translate(${at[0] - bw / 2}px, ${at[1] - 9}px)`;
-      d.hidden = false;
-    }
-    return k;
+  // A trunk road's count of imports, as a candidate label (34a, #293).
+  function roadLabels(proj, cands) {
+    if (cityK < 0.5) return;
+    trunks
+      .filter((t) => t.n >= 4)
+      .slice(0, 18)
+      .forEach((r, k) => {
+        const x = (r.a.cx + r.b.cx) / 2,
+          z = (r.a.cz + r.b.cz) / 2,
+          at = proj(x, 0.5, z);
+        if (!at) return;
+        const text = String(r.n),
+          bw = text.length * 7 + 12;
+        cands.push({
+          id: "r" + k,
+          kind: "road",
+          distance: far(x, 0.5, z),
+          box: [at[0] - bw / 2, at[1] - 9, bw, 18],
+          draw(d) {
+            d.className = "lbl road";
+            d.textContent = text;
+          },
+        });
+      });
   }
 
   // Tapping a block at the city level goes into it.

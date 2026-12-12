@@ -1,0 +1,62 @@
+<script>
+  // ---------- The opening (#293) ----------
+  // The city opens high, from the Today end of the board: the village
+  // recedes to the table's edge, the Today block nearest (city-intro-lib's
+  // startAt). "Show me around" flies down to the Today house, its screen on
+  // the wall, then runs the tour of what the Today screen rests on.
+  const START = index.get(G.start) ?? 0;
+  // Behind and above the Today block, on the street side, looking down the
+  // board; then tilted so the block sits 60% down the screen, just above
+  // the introduction's sheet, whatever the screen's shape.
+  function openView() {
+    const b = blockOf[START],
+      c = city;
+    const today = new THREE.Vector3(b.cx, 0, b.cz);
+    const along = new THREE.Vector3(
+      c.x1 - b.cx,
+      0,
+      ((c.z0 + c.z1) / 2 - b.cz) * 0.5,
+    ).normalize();
+    const street = new THREE.Vector3(-along.z, 0, along.x);
+    if (street.z < 0) street.negate();
+    camera.position
+      .copy(today)
+      .addScaledVector(along, -70)
+      .addScaledVector(street, 60)
+      .setY(55);
+    let best = null;
+    for (let ahead = 5; ahead <= 160; ahead += 5) {
+      const t = today.clone().addScaledVector(along, ahead);
+      camera.lookAt(t);
+      camera.updateMatrixWorld();
+      const y = (1 - today.clone().project(camera).y) / 2;
+      if (!best || Math.abs(y - 0.6) < best.off)
+        best = { t, off: Math.abs(y - 0.6) };
+    }
+    controls.target.copy(best.t);
+    flight = null;
+    controls.update();
+  }
+  // In front of a house, on its street, close enough to read its wall.
+  function flyToFront(i) {
+    const to = new THREE.Vector3(X[i], H[i] * 0.45, Z[i]);
+    flight = {
+      t: 0,
+      fromT: controls.target.clone(),
+      toT: to,
+      fromP: camera.position.clone(),
+      toP: to.clone().add(new THREE.Vector3(1.5, 3.2, 9)),
+    };
+  }
+  function showMeAround() {
+    touched();
+    flyToFront(START);
+    const tour = TOURS.find(
+      ([name]) => name === "What the Today screen rests on",
+    );
+    setTimeout(() => tour?.[1](), reduced ? 600 : 3200);
+  }
+  // A tap on "Show me around" before the city loaded waits in cityIntro.
+  const intro = window.cityIntro ?? { asked: null };
+  intro.go = (asked) => asked === "tour" && showMeAround();
+</script>

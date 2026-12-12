@@ -27,9 +27,11 @@ const BUDGET_KB = {
    * until 24 Oct, when the owner raised it to 121 for the household's
    * schedule (specs/240); a first visit was 120.2 then. 122 on 25 Oct,
    * for setup's "What do you cook?" (specs/263): it was 121.2. 124 the same
-   * day, for "Add a receipt" on Today and its words (specs/129): 123.1.
+   * day, for "Add a receipt" on Today and its words (specs/129): 123.1. 126 on
+   * 13 Dec, for a household's own dishes and their words (specs/303): 125.6,
+   * and 123.8 before it.
    */
-  firstVisit: 124,
+  firstVisit: 126,
   /**
    * Each script loaded later, like a cuisine pack when one is picked. 8
    * until 24 Oct, when the owner raised it to 9 (specs/240): Settings was 8.0.

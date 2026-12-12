@@ -29,9 +29,9 @@ const label = (
 
 describe("which labels show", () => {
   test("4. at most 10 of 40, and the picked, pointed-at and open ones always", () => {
-    const kinds: LabelKind[] = ["house", "block", "gate", "road", "person"];
+    const kinds = ["house", "block", "gate", "road", "person"] as const;
     const many = Array.from({ length: 37 }, (_, k) =>
-      label(`l${k}`, kinds[k % kinds.length]!, 5 + k),
+      label(`l${k}`, kinds[k % 5] as LabelKind, 5 + k),
     );
     const picked = label("picked", "house", 900, { always: true }),
       under = label("under", "house", 800, { always: true }),

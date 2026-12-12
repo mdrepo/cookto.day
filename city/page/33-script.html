@@ -20,6 +20,7 @@
     }
     bld.instanceColor.needsUpdate = true;
     lGeo.attributes.color.needsUpdate = true;
+    villagePaint(); // 32c: the houses take the trace's light
     roadE.forEach((k, j) => {
       const e = E[k],
         on = visible(e.s) && visible(e.t) && atLevel(e.s) && atLevel(e.t);
@@ -192,6 +193,8 @@
     }
     bld.instanceMatrix.needsUpdate = true;
     lGeo.attributes.position.needsUpdate = true;
+    villageUpdate(); // 32c: the houses follow the boxes
+    moveArrows(dt); // 32d
     if (moved && focusActive()) paint();
     for (const p of plates)
       p.g.visible =

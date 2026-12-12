@@ -111,21 +111,7 @@
           : "The workflows engine: the bot's conversations, step by step, kept as rows.",
     },
   };
-  const FEATURES = {
-    onboarding: "Getting started",
-    home: "Today",
-    pantry: "The fridge",
-    dishes: "Dishes",
-    dish: "A dish",
-    cuisines: "Cuisines",
-    staples: "Staples",
-    shopping: "Shopping list",
-    saving: "Saving",
-    settings: "Settings",
-    more: "More",
-    tabs: "Tabs",
-    "app shell": "App shell",
-  };
+  const FEATURES = G.features; // city-village-lib.ts
   const featureName = (g) => FEATURES[g] ?? g;
   const the = (name) => name.replace(/^The /, "the ");
   const packName = (p) =>
@@ -157,27 +143,31 @@
       W[i] = 1.3 + Math.min(1, inn[i].length / 18) * 0.9;
     }
   }
-  // A block is a rectangle of buildings. The front row faces the street.
+  // A block is a garden plot of the village (#291): city-village-lib.ts
+  // laid it out, houses in rows facing their lanes, the street side first.
+  const PLOT = new Map(G.village.plots.map((p) => [p.id, p]));
+  const HOUSE = new Map(
+    G.village.plots.flatMap((p) =>
+      [...p.houses, ...p.stalls].map((h) => [h.id, h]),
+    ),
+  );
+  const TALL = { cottage: 1.45, house: 1.75, tall: 2.9 };
   const blocks = [];
   function block(def, front, back) {
-    const total = front.length + back.length;
-    const cols = Math.max(
-      2,
-      Math.ceil(Math.sqrt(total * (def.wide ? 2.2 : 1.3))),
-    );
-    const rows = Math.ceil(front.length / cols) + Math.ceil(back.length / cols);
-    const put = (ids, r0) =>
-      ids.forEach((i, k) => {
-        X[i] = ((k % cols) + 0.5) * CELL;
-        Z[i] = (r0 + Math.floor(k / cols) + 0.5) * CELL;
-      });
-    put(front, 0);
-    put(back, Math.ceil(front.length / cols));
+    const plot = PLOT.get(def.id) ?? { w: 2 * CELL, d: 2 * CELL, lanes: [] };
+    for (const i of [...front, ...back]) {
+      const h = HOUSE.get(nodes[i].id);
+      X[i] = h ? h.x : CELL / 2;
+      Z[i] = h ? h.z : CELL / 2;
+      W[i] = h ? h.w : 1;
+      H[i] = h ? h.w * (TALL[h.size] ?? 0.9) : 1;
+    }
     blocks.push({
       ...def,
+      plot,
       ids: [...front, ...back],
-      w: cols * CELL,
-      d: rows * CELL,
+      w: plot.w,
+      d: plot.d,
     });
     return blocks[blocks.length - 1];
   }

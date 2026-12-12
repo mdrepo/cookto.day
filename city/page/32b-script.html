@@ -1,0 +1,155 @@
+<script>
+  // ---------- The gardens (#291) ----------
+  // Every plot dressed from its layout: stone edge and grass, hedges round
+  // the back and sides, a cobbled lane per row, fences with a gate at each
+  // door, bushes either side of the gate, trees behind, lamps at the front.
+  const GARDEN = {
+    hedge: batch("hedge"),
+    fence: batch("fence"),
+    pine: batch("pine"),
+    tree: batch("tree"),
+    bushes: ["bushes", "bush-flowers", "bush", "flowers", "bush-berries"].map(
+      batch,
+    ),
+  };
+  const slabGeo = new THREE.BoxGeometry(1, 1, 1);
+  const slabs = { stone: [], garden: [], cobble: [] };
+  const slab = (kind, x0, z0, x1, z1, top, t) => {
+    const m = new THREE.Matrix4().compose(
+      new THREE.Vector3((x0 + x1) / 2, top - t / 2, (z0 + z1) / 2),
+      new THREE.Quaternion(),
+      new THREE.Vector3(Math.abs(x1 - x0), t, Math.abs(z1 - z0)),
+    );
+    slabs[kind].push(m);
+  };
+  // A straight run of fence or hedge, tiled in pieces about `seg` long.
+  function run(b, kit, x0, z0, x1, z1, seg, height, depth) {
+    const A = [wx(b, x0), wz(b, z0)],
+      B = [wx(b, x1), wz(b, z1)];
+    const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+    if (L < 0.3) return;
+    const n = Math.max(1, Math.round(L / seg)),
+      s = L / n,
+      turn = -Math.atan2(B[1] - A[1], B[0] - A[0]);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n;
+      kit.b.put(
+        A[0] + (B[0] - A[0]) * t,
+        0.3,
+        A[1] + (B[1] - A[1]) * t,
+        turn + (kit.across ? Math.PI / 2 : 0),
+        kit.across ? depth / kit.w : s,
+        height / kit.h,
+        kit.across ? s : depth / kit.d,
+      );
+    }
+  }
+  const along = (name) => {
+    const f = fitOf(name);
+    // a fence or hedge model's long side: we lay it along x
+    return {
+      name,
+      b: GARDEN[name],
+      across: !!f && f.d > f.w,
+      h: f?.h || 1,
+      w: f?.w || 1,
+      d: f?.d || 1,
+    };
+  };
+  const HEDGE = along("hedge"),
+    FENCE = along("fence");
+  const LAMPS = [];
+  for (const b of blocks) {
+    const p = b.plot;
+    slab("stone", b.x0 - 0.4, b.z0 - 0.4, b.x1 + 0.4, b.z1 + 0.4, 0.22, 0.24);
+    slab("garden", b.x0 - 0.1, b.z0 - 0.1, b.x1 + 0.1, b.z1 + 0.1, 0.3, 0.1);
+    // hedges: the back and both sides
+    run(b, HEDGE, 0.3, p.d - 0.3, p.w - 0.3, p.d - 0.3, 1.3, 0.55, 0.45);
+    for (const x of [0.3, p.w - 0.3])
+      run(b, HEDGE, x, p.d - 0.3, x, 1.4, 1.3, 0.55, 0.45);
+    // lanes, and a fence on each lane's house side, with gates
+    for (const [r, lane] of p.lanes.entries()) {
+      slab(
+        "cobble",
+        wx(b, lane.x0),
+        wz(b, lane.z - lane.width / 2),
+        wx(b, lane.x1),
+        wz(b, lane.z + lane.width / 2),
+        0.34,
+        0.08,
+      );
+      const fz = lane.z + lane.width / 2 + 0.25;
+      const row = [...p.houses, ...p.stalls]
+        .filter((h) => h.row === r)
+        .sort((a, c) => a.x - c.x);
+      for (const h of row) {
+        const half = (p.houses.length ? 3.4 : 2.4) / 2 - 0.1;
+        if (!p.houses.length) continue; // the market has no fences
+        run(b, FENCE, h.x - half, fz, h.x - 0.55, fz, 1.0, 0.32, 0.12);
+        run(b, FENCE, h.x + 0.55, fz, h.x + half, fz, 1.0, 0.32, 0.12);
+        for (const side of [-1, 1])
+          if (rnd() < 0.7) {
+            const k = GARDEN.bushes[(rnd() * GARDEN.bushes.length) | 0];
+            const s = 0.45 + rnd() * 0.35;
+            k.put(
+              wx(b, h.x + side * (0.85 + rnd() * 0.3)),
+              0.3,
+              wz(b, fz + 0.35),
+              rnd() * 6.28,
+              s,
+            );
+          }
+        if (rnd() < 0.55) {
+          const pine = rnd() < 0.55;
+          (pine ? GARDEN.pine : GARDEN.tree).put(
+            wx(b, h.x + (rnd() < 0.5 ? -1 : 1) * 1.65),
+            0.3,
+            wz(b, h.z + h.d / 2 + 0.2),
+            rnd() * 6.28,
+            1.1 + rnd() * 0.7,
+          );
+        }
+      }
+    }
+    LAMPS.push([b.x0 + 0.2, b.z1 - 0.2], [b.x1 - 0.2, b.z1 - 0.2]);
+  }
+  for (const [kind, list] of Object.entries(slabs)) {
+    const m = {
+      stone: VM.stone,
+      garden: VM.garden,
+      cobble: mat("#fff", { map: TEX.cobble }),
+    }[kind];
+    const im = new THREE.InstancedMesh(slabGeo, m, list.length);
+    list.forEach((x, k) => im.setMatrixAt(k, x));
+    im.receiveShadow = true;
+    scene.add(im);
+  }
+  for (const k of [
+    GARDEN.hedge,
+    GARDEN.fence,
+    GARDEN.pine,
+    GARDEN.tree,
+    ...GARDEN.bushes,
+  ])
+    k.build();
+  {
+    // Lamps: a post and a glowing bulb at the plot's front corners.
+    const post = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.05, 0.07, 1.7),
+      VM.post,
+      LAMPS.length,
+    );
+    const bulb = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.13, 12, 8),
+      VM.bulb,
+      LAMPS.length,
+    );
+    const m = new THREE.Matrix4();
+    LAMPS.forEach(([x, z], k) => {
+      post.setMatrixAt(k, m.makeTranslation(x, 0.3 + 0.85, z));
+      bulb.setMatrixAt(k, m.makeTranslation(x, 0.3 + 1.75, z));
+    });
+    post.castShadow = true;
+    scene.add(post, bulb);
+  }
+</script>

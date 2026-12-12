@@ -3,10 +3,32 @@
   // Every part is loaded: fill the panels, then start the city from far away.
   // The drawing and its labels both take the canvas's own size: on a phone
   // the window's size changes as the browser's bars come and go (#252).
+  const look = new THREE.EffectComposer(renderer);
+  {
+    look.addPass(new THREE.RenderPass(scene, camera));
+    look.addPass(
+      new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.45, 0.9),
+    );
+    const tilt = (shader, r) => {
+      const p = new THREE.ShaderPass(shader);
+      p.uniforms.r.value = r;
+      return p;
+    };
+    look.addPass(tilt(THREE.HorizontalTiltShiftShader, 0.5));
+    look.addPass(tilt(THREE.VerticalTiltShiftShader, 0.5));
+    const vig = new THREE.ShaderPass(THREE.VignetteShader);
+    vig.uniforms.offset.value = 1.0;
+    vig.uniforms.darkness.value = 0.8;
+    look.addPass(vig);
+    look.addPass(new THREE.OutputPass());
+  }
   function resize() {
     const w = canvas.clientWidth || innerWidth,
       h = canvas.clientHeight || innerHeight;
     renderer.setSize(w, h, false);
+    look.setSize(w, h);
+    look.passes[2].uniforms.h.value = 1.4 / w;
+    look.passes[3].uniforms.v.value = 1.4 / h;
     for (const cam of [camera, ROOM.camera]) {
       cam.aspect = w / h;
       cam.updateProjectionMatrix();
@@ -60,9 +82,9 @@
     hover();
     updateZoom(dt);
     update(dt);
-    updateFacade();
     controls.update();
-    renderer.render(scene, camera);
+    // The village through a camera lens: tilt-shift, glow, vignette (#291).
+    look.render();
     drawLabels();
     updateWhere();
     requestAnimationFrame(frame);

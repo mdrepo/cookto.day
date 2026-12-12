@@ -86,7 +86,7 @@
     const d = camera.position.clone().sub(controls.target).normalize();
     if (d.y < 0.3) d.copy(VIEW);
     const dist = Math.max(
-      28,
+      14, // a village house is small: come close enough to see its wall (#291)
       Math.min(80, camera.position.distanceTo(controls.target) * 0.5),
     );
     measure();

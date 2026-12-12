@@ -250,12 +250,32 @@
     camera.position.add(d);
     flight = null;
   }
-  scene.add(new THREE.HemisphereLight("#8fb0ff", "#0d0a08", 0.85));
-  const moon = new THREE.DirectionalLight("#cfe0ff", 0.5);
+  // Night on the table (#291): a cool sky, the moon, and a warm desk lamp
+  // that casts the shadows (32a turns shadows on).
+  scene.add(new THREE.HemisphereLight("#8a9ac8", "#3a2a1c", 1.3));
+  const moon = new THREE.DirectionalLight("#9fb4ff", 0.35);
   moon.position.set(-60, 120, -40);
   scene.add(moon);
-  const warm = new THREE.DirectionalLight("#ffd9a8", 0.25);
-  warm.position.set(80, 40, 120);
+  const warm = new THREE.DirectionalLight("#ffd9a8", 2.6);
+  {
+    const cx = (city.x0 + city.x1) / 2,
+      cz = (city.z0 + city.z1) / 2,
+      span = Math.max(city.x1 - city.x0, city.z1 - city.z0) / 2 + 10;
+    warm.position.set(cx - 60, 140, cz + 50);
+    warm.target.position.set(cx, 0, cz);
+    warm.castShadow = true;
+    warm.shadow.mapSize.set(4096, 4096);
+    warm.shadow.bias = -0.0004;
+    Object.assign(warm.shadow.camera, {
+      left: -span,
+      right: span,
+      top: span,
+      bottom: -span,
+      near: 10,
+      far: 400,
+    });
+    scene.add(warm.target);
+  }
   scene.add(warm);
 
   // Ground, plates, street, water.

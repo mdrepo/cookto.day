@@ -56,6 +56,7 @@
       }
     });
     const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     return t;
   }
@@ -150,8 +151,10 @@
   function buildRoom(plan) {
     const s = new THREE.Scene();
     s.background = new THREE.Color("#121921");
-    s.add(new THREE.HemisphereLight("#dfe8ff", "#2a2118", 0.9));
-    const lamp = new THREE.PointLight("#ffe2b8", 0.7, 60);
+    // three 0.170 counts light physically: × π, and the old falloff, keep
+    // the room as bright as it was (#291)
+    s.add(new THREE.HemisphereLight("#dfe8ff", "#2a2118", 0.9 * Math.PI));
+    const lamp = new THREE.PointLight("#ffe2b8", 0.7 * Math.PI, 60, 1);
     lamp.position.set(0, ROOM_H - 1, 0);
     s.add(lamp);
     const floor = new THREE.Mesh(

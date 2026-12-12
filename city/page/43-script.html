@@ -3,9 +3,10 @@
   // From far away each block is one shape, as tall as its buildings' bulk,
   // with thick roads between blocks carrying their import counts. Come
   // close, or tap a block, and its buildings rise in its place.
-  const SPAN = Math.max(city.x1 - city.x0, city.z1 - city.z0);
-  const CITY_IN = SPAN * 0.75,
-    CITY_OUT = SPAN * 0.6;
+  // The village stays standing from far away (#291); the zoom levels come
+  // back as the village, a neighbourhood and a card in their own issue.
+  const CITY_IN = Infinity,
+    CITY_OUT = Infinity;
   const masses = blocks.map((b) => {
     const c = new THREE.Color(b.color);
     const geo = new THREE.BoxGeometry(b.w + 1, 1, b.d + 1).translate(0, 0.5, 0);

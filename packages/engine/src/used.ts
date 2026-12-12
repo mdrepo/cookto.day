@@ -8,8 +8,8 @@ import type { PantryItem, Unit } from "./pantry.js";
 
 export interface MealDish {
   ingredients: readonly string[];
-  /** For one person, in the order of `ingredients`. */
-  amounts?: readonly (readonly [number, Unit])[];
+  /** For one person, in the order of `ingredients`; null when not known. */
+  amounts?: readonly (readonly [number, Unit] | null)[];
   /** The people who ate it. */
   people: number;
   /** The child's dish's extra, for one child: food, amount, unit. */

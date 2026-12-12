@@ -185,18 +185,20 @@ export async function pressed(
   return { result, doneAlready: result !== "moved" };
 }
 
-/** Her text or photo, to the open step that takes it: null when none does. */
+/**
+ * Her text, photo or voice note, to the open step that takes it: null when
+ * none does. The latest asked is the one she's answering (specs/303).
+ */
 export async function answered(
   d: MessengerDeps,
   conversation: Conversation,
-  event: Extract<Event, { kind: "text" | "photo" }>,
+  event: Extract<Event, { kind: "text" | "photo" | "voice" }>,
 ): Promise<Result | null> {
   const w = d.workflows;
   if (!w || w.off || conversation.owner.kind !== "member") return null;
-  for (const run of await w.runs.open(conversation.owner.id)) {
+  for (const run of (await w.runs.open(conversation.owner.id)).reverse()) {
     const flow = w.workflows[run.workflow];
-    const takes = flow ? accepts(flow, run.step) : null;
-    if (!takes || !(event.kind === "text" ? takes.text : takes.photo)) continue;
+    if (!flow || !accepts(flow, run.step)[event.kind]) continue;
     if ((await w.runs.get(run.id))?.botOff) return "off";
     return transition(d, w, run, event);
   }

@@ -5,6 +5,7 @@ import { cookWords, kitchenOf } from "../household/people.js";
 import { householdStore } from "../household/record-store.js";
 import { clockOf, schedule } from "../household/schedule.js";
 import { householdPacks, LIST } from "../household/tomorrow-plan.js";
+import { tellRecipe } from "../recipes/chat.js";
 import { runId, startRun } from "../workflows/tomorrow.js";
 import {
   type Asked,
@@ -71,6 +72,12 @@ const receipt: Handler = async (a) => {
   return "receipt";
 };
 
+/** /recipe: the next words, photo or voice note is one (specs/303). */
+const recipe: Handler = async (a) => {
+  await tellRecipe(a);
+  return "recipe";
+};
+
 const PLANNER: Record<string, Handler> = {
   tomorrow: plannersTomorrow,
   today: (a) => today(a, false),
@@ -79,6 +86,7 @@ const PLANNER: Record<string, Handler> = {
   off,
   list,
   receipt,
+  recipe,
 };
 /** The planners cook: what was the cook's is theirs too. */
 const SELF: Record<string, Handler> = { ...PLANNER, ranout: ranout(false) };
@@ -87,6 +95,7 @@ const COOK: Record<string, Handler> = {
   today: (a) => today(a, true),
   ranout: ranout(true),
   receipt,
+  recipe,
 };
 
 /** A reply within a conversation, sent at once; nothing to run. */
@@ -123,6 +132,8 @@ export async function commanded(
     d,
     w,
     household: who.household,
+    member,
+    seed,
     k,
     s,
     clock: clock ?? { day: iso(d.now()).slice(0, 10), time: "12:00" },

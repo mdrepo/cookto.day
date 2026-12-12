@@ -1,4 +1,4 @@
-import type { MealSlot, Prep } from "@cookto/engine";
+import type { MealSlot, Measure, Prep } from "@cookto/engine";
 import catalog from "./packs/catalog.js";
 
 // Cuisine packs, as the app loads them (ADR 0015, 0027): written from packs/
@@ -34,9 +34,16 @@ export interface AppPack {
     ingredients: string[];
     /**
      * For one person, in the same order as `ingredients` (specs/95). Every
-     * bundled pack has them; a test's dish may not.
+     * bundled pack has them; a test's dish may not. None (null) for an
+     * ingredient of a household's own dish with no amount (specs/303).
      */
-    amounts?: [number, "g" | "ml" | "pieces"][];
+    amounts?: ([number, "g" | "ml" | "pieces"] | null)[];
+    /**
+     * A household's own dish (specs/303): its amounts as it measures them,
+     * a glass or a spoon among them, and its steps.
+     */
+    measures?: ([number, Measure] | null)[];
+    steps?: string[];
     servedWith?: string[];
     /** What to do hours before, its food by Wikidata id (specs/144). */
     prep?: Prep[];
@@ -51,6 +58,11 @@ export interface AppPack {
     /** A free photo of it, credited, and the addresses of its files (specs/118). */
     photo?: DishPhoto;
   }[];
+  /**
+   * The household's own dishes it removed (specs/303): never offered, kept
+   * for the days they were planned.
+   */
+  removed?: AppPack["dishes"];
   /** Every name of its foods, tidied, to its Wikidata id (specs/148). */
   names?: Record<string, string>;
   /** Words that could be several foods: their Wikidata ids. */

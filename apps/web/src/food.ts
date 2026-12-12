@@ -5,6 +5,7 @@ import {
   conditionOf,
   daysLeft,
   type MealSlot,
+  type Measure,
   missing,
   type PantryItem,
   shownAmount,
@@ -18,7 +19,13 @@ import { useStore } from "zustand";
 import { count } from "./i18n/format.js";
 import type { Messages } from "./i18n/en.js";
 import { useWords } from "./i18n/useWords.js";
-import { packQuery, queries, settings, takenOutQuery } from "./platform.js";
+import {
+  ownPackQuery,
+  packQuery,
+  queries,
+  settings,
+  takenOutQuery,
+} from "./platform.js";
 
 // What the kitchen's screens share (ADR 0022: below the features): the
 // kitchen's settings, the loaded packs, and food's words. Food is named by
@@ -41,17 +48,30 @@ export function useRole(): Role {
   return useStore(settings.store, (s) => s.role);
 }
 
-/** The packs of the cuisines loaded, once each has been read. */
+/**
+ * The packs of the cuisines loaded, once each has been read, and after them
+ * the household's own dishes as one more (specs/303).
+ */
 export function useLoadedPacks(): AppPack[] {
   const { cuisines } = useKitchenSettings();
-  return useQueries(
+  const loaded = useQueries(
     {
       queries: cuisines.map((id) => packQuery(id)),
       combine: (results) => results.flatMap((r) => (r.data ? [r.data] : [])),
     },
     queries,
   );
+  const { data: own } = useQuery(ownPackQuery(cuisines), queries);
+  return own ? [...loaded, own] : loaded;
 }
+
+/** Each dish's pack, the ones they removed too: an old plan opens them. */
+export const packOfDish = (packs: readonly AppPack[]) =>
+  new Map(
+    packs.flatMap((p) =>
+      [...(p.removed ?? []), ...p.dishes].map((d) => [d.id, p.id] as const),
+    ),
+  );
 
 /**
  * My dishes (specs/175): the loaded packs, without the dishes taken out. Only
@@ -90,11 +110,27 @@ export function staplesToAssume(
   return assumedStaples(packStaples(packs), items);
 }
 
-/** "250 g", "1.5 kg", "2 pieces"; nothing when the amount isn't known. */
+/** How people measure when they cook (specs/303), and its words. */
+const SPOONS = {
+  cup: "cups",
+  glass: "glasses",
+  tbsp: "tbsps",
+  tsp: "tsps",
+} as const;
+
+/**
+ * "250 g", "1.5 kg", "2 pieces", "2 glasses"; nothing when the amount isn't
+ * known.
+ */
 export function useAmountWords() {
   const { locale, t } = useWords();
-  return (item: Pick<KitchenItem, "amount" | "unit">): string | null => {
-    const shown = shownAmount(item.amount, item.unit);
+  return (item: { amount?: number; unit?: Measure }): string | null => {
+    const { amount, unit } = item;
+    if (unit === "cup" || unit === "glass" || unit === "tbsp" || unit === "tsp")
+      return amount === undefined
+        ? null
+        : count(locale, t[SPOONS[unit]], Math.round(amount * 100) / 100);
+    const shown = shownAmount(amount, unit);
     if (!shown) return null;
     if (shown.unit === "pieces") return count(locale, t.pieces, shown.value);
     const n = shown.value.toLocaleString(locale, { maximumFractionDigits: 2 });

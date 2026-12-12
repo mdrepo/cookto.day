@@ -1,9 +1,11 @@
 import type { Conversation, Message, Received } from "@cookto/messenger";
 import { render } from "@cookto/templates";
 import { json, problem } from "../http.js";
+import { type Heard, told } from "../recipes/chat.js";
 import { answered, pressed } from "../workflows/engine.js";
 import { commanded } from "./commands.js";
 import { iso, type MessengerDeps } from "./deps.js";
+import { turnedAway, whoSent } from "./in-chat.js";
 import { setMenus, setPlannerMenu } from "./menus.js";
 import { receiptFile, receiptPhoto } from "./receipt-photo.js";
 import { NOT_UNDERSTOOD, tell, withApp, WORDS } from "./words.js";
@@ -122,7 +124,14 @@ async function started(
   return "connected";
 }
 
-/** A run's button, her text or her photo, to the engine: null if not taken. */
+/** A voice note, as a recipe told by a member of a household. */
+async function recipeVoice(d: MessengerDeps, got: Received, heard: Heard) {
+  const c = await whoSent(d, got);
+  if (typeof c === "string") return `recipe-${await turnedAway(d, got, c)}`;
+  return told(c, { heard });
+}
+
+/** A run's button, or her words, photo or voice: null if not taken. */
 async function toRuns(
   d: MessengerDeps,
   conversation: Conversation,
@@ -137,12 +146,13 @@ async function toRuns(
     }
     return `run-${press.result}`;
   }
-  if (event.kind !== "text" && event.kind !== "photo") return null;
+  if (event.kind !== "text" && event.kind !== "photo" && event.kind !== "voice")
+    return null;
   if (event.kind === "text" && event.text.startsWith("/")) return null;
   const answer = await answered(
     d,
     conversation,
-    event.kind === "text" ? event : { kind: "photo", ref: event.ref },
+    event.kind === "photo" ? { kind: "photo", ref: event.ref } : event,
   );
   return answer === null ? null : `run-${answer}`;
 }
@@ -180,6 +190,13 @@ async function handle(d: MessengerDeps, got: Received): Promise<string> {
   if (receipts && event.kind === "photo")
     return receiptPhoto(d, got, event.ref);
   if (receipts && event.kind === "file") return receiptFile(d, got);
+  // A voice note no question took is a recipe (specs/303).
+  if (
+    event.kind === "voice" &&
+    conversation.owner.kind === "member" &&
+    d.recipes
+  )
+    return recipeVoice(d, got, event);
   await reply(d, conversation.id, NOT_UNDERSTOOD.map(text));
   return "kept";
 }

@@ -14,6 +14,15 @@ import {
   RECEIPT_LINE_SKIPPED,
   RECEIPT_UNSURE,
   RECEIPTS_AGREED,
+  RECIPE_ASK,
+  RECIPE_CHANGE,
+  RECIPE_MEALS,
+  RECIPE_NAME,
+  RECIPE_SERVES,
+  RECIPE_SHOWN,
+  RECIPE_TELL,
+  RECIPE_TO_COOK,
+  RECIPES_AGREED,
   CMD_LIST,
   CMD_LIST_EMPTY,
   CMD_NOT_PLANNED,
@@ -54,7 +63,8 @@ import { startTomorrow } from "./tomorrow.js";
 // The workflows the bot runs (ADR 0034), by name, and the starters the cron
 // runs each minute: tomorrow's plan (specs/241) and the cook's meal checks
 // (specs/242), and the planners' "set up" (specs/260). Receipt photos in the
-// chat (specs/277) start from a photo, not the cron.
+// chat (specs/277) start from a photo, and recipes (specs/303) from a voice
+// note or /recipe, not the cron.
 
 export const WORKFLOWS: Record<string, Workflow> = Object.fromEntries(
   [
@@ -104,6 +114,15 @@ export const WORKFLOWS: Record<string, Workflow> = Object.fromEntries(
     RECEIPT_LINE_FOODS,
     RECEIPT_LINE_ADDED,
     RECEIPT_LINE_SKIPPED,
+    RECIPE_TELL,
+    RECIPE_ASK,
+    RECIPES_AGREED,
+    RECIPE_NAME,
+    RECIPE_SERVES,
+    RECIPE_MEALS,
+    RECIPE_SHOWN,
+    RECIPE_CHANGE,
+    RECIPE_TO_COOK,
   ].map((w) => [w.name, w]),
 );
 

@@ -22,7 +22,13 @@ export function checkWorkflows(
       for (const key of Object.keys(s.on ?? {}))
         if (key !== "*" && template && !(key in (template.buttons ?? {})))
           problems.push(`${where}: button ${key} not in ${s.sends ?? ""}`);
-      const targets = [...Object.values(s.on ?? {}), s.text, s.photo, s.then];
+      const targets = [
+        ...Object.values(s.on ?? {}),
+        s.text,
+        s.photo,
+        s.voice,
+        s.then,
+      ];
       for (const to of targets)
         if (to !== undefined && !defined(to))
           problems.push(`${where}: no step ${to}`);

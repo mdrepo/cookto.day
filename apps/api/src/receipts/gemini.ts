@@ -1,10 +1,8 @@
-import { network, type Send } from "../network.js";
-import type { Photo, Reader, ReaderResult } from "./reader.js";
+import { askGemini, filePart, type GeminiOptions } from "../ai/gemini.js";
+import type { Reader } from "./reader.js";
 
-// ADR 0028: reading a receipt photo with Gemini. The only file that holds
-// the key; it reaches Google through network.ts, the API's one way out.
-// Google gets our fixed instruction and the photo; nothing a person types
-// ever gets here.
+// ADR 0028: reading a receipt photo with Gemini. Google gets our fixed
+// instruction and the photo; nothing a person types ever gets here.
 
 export const INSTRUCTION = [
   "You read photos of shop receipts for a grocery app.",
@@ -41,105 +39,14 @@ const SCHEMA = {
  */
 const MAX_OUTPUT_TOKENS = 2_560;
 
-const API = "https://generativelanguage.googleapis.com/v1beta/models";
-
-export interface GeminiOptions {
-  key: string;
-  /** RECEIPT_MODEL, such as gemini-2.5-flash-lite (ADR 0028). */
-  model: string;
-  /** The network; tests pass their own. */
-  send?: Send;
-  timeoutMs?: number;
-}
-
-/** Bytes as base64, in slices, so a big photo never overflows the stack. */
-function base64(bytes: Uint8Array): string {
-  let binary = "";
-  for (let at = 0; at < bytes.length; at += 0x8000)
-    binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
-  return btoa(binary);
-}
-
-function request(photo: Photo): string {
-  return JSON.stringify({
-    systemInstruction: { parts: [{ text: INSTRUCTION }] },
-    contents: [
-      {
-        role: "user",
-        parts: [
-          { inlineData: { mimeType: photo.type, data: base64(photo.bytes) } },
-        ],
-      },
-    ],
-    generationConfig: {
-      responseMimeType: "application/json",
-      responseSchema: SCHEMA,
-      temperature: 0,
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
-      thinkingConfig: { thinkingBudget: 0 },
-    },
-  });
-}
-
-interface Answer {
-  candidates?: {
-    content?: { parts?: { text?: string }[] };
-    finishReason?: string;
-  }[];
-  usageMetadata?: {
-    promptTokenCount?: number;
-    candidatesTokenCount?: number;
-    thoughtsTokenCount?: number;
-  };
-}
-
-/** Gemini's answer as our result: only a finished, JSON answer is read. */
-function result(answer: Answer): ReaderResult {
-  const usage = answer.usageMetadata ?? {};
-  const tokens = {
-    tokensIn: usage.promptTokenCount ?? 0,
-    tokensOut:
-      (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0),
-  };
-  const unreadable = { ok: false, reason: "unreadable", ...tokens } as const;
-  const candidate = answer.candidates?.[0];
-  if (candidate?.finishReason === "MAX_TOKENS")
-    return { ok: false, reason: "cut-off", ...tokens };
-  if (candidate?.finishReason !== "STOP") return unreadable;
-  const text = (candidate.content?.parts ?? [])
-    .map((p) => p.text ?? "")
-    .join("");
-  try {
-    return { ok: true, output: JSON.parse(text), ...tokens };
-  } catch {
-    return unreadable;
-  }
-}
-
 export function gemini(options: GeminiOptions): Reader {
-  const send: Send = options.send ?? network;
-  const timeoutMs = options.timeoutMs ?? 20_000;
   return {
-    async read(photo) {
-      try {
-        const response = await send(`${API}/${options.model}:generateContent`, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "x-goog-api-key": options.key,
-          },
-          body: request(photo),
-          signal: AbortSignal.timeout(timeoutMs),
-        });
-        // A refusal (our key, our request, the photo, Google busy or down)
-        // is given back: Google doesn't bill a refused request.
-        if (!response.ok) return { ok: false, reason: "unavailable" };
-        const answer: Answer = await response.json();
-        return result(answer);
-      } catch {
-        // Unreachable, too slow (the timeout), or not JSON at all.
-        return { ok: false, reason: "unavailable" };
-      }
-    },
+    read: (photo) =>
+      askGemini(options, {
+        instruction: INSTRUCTION,
+        schema: SCHEMA,
+        maxOutputTokens: MAX_OUTPUT_TOKENS,
+        parts: [filePart(photo)],
+      }),
   };
 }

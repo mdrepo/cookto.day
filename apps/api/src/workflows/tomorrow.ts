@@ -1,6 +1,8 @@
 import type { RunRow } from "@cookto/db";
 import { addDays } from "@cookto/engine";
 import { cooksOn } from "@cookto/engine/schedule";
+import { render } from "@cookto/templates";
+import { type CookRecipe, cookRecipes } from "../household/own-dishes.js";
 import {
   cookHello,
   cookWords,
@@ -16,6 +18,7 @@ import {
 import { dayOff, sortDay } from "../household/settings-write.js";
 import { CHANGE, tomorrowOf } from "../household/tomorrow-plan.js";
 import { iso, type MessengerDeps } from "../messenger/deps.js";
+import type { Word } from "../recipes/words.js";
 import type { Action, Starter } from "./deps.js";
 import { begin } from "./engine.js";
 
@@ -103,9 +106,25 @@ const hourBefore = (hhmm: string) => {
   return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`;
 };
 
+/** The recipes of the household's own dishes, to the cook, one after another. */
+export async function sendRecipes(
+  d: MessengerDeps,
+  household: string,
+  seed: string,
+  recipes: readonly CookRecipe[],
+) {
+  for (const [i, recipe] of recipes.entries())
+    await startRun(d, household, runId(`${seed}:recipe:${String(i)}`), {
+      workflow: "recipe_to_cook",
+      audience: "cooks",
+      about: { ...recipe },
+    });
+}
+
 /**
  * Sorted, and the plan as it stands now goes to the cook, by name, with
- * "Got it"; unseen an hour before the day's first meal, the planners hear.
+ * "Got it", then the recipes of the household's own dishes (specs/303);
+ * unseen an hour before the day's first meal, the planners hear.
  */
 async function sortAndSend(d: MessengerDeps, run: RunRow) {
   const w = d.workflows;
@@ -128,13 +147,17 @@ async function sortAndSend(d: MessengerDeps, run: RunRow) {
     sentAt: iso(d.now()),
   };
   const later = unseen !== null && Date.parse(unseen) > d.now();
+  const id = sentRun(run.household, day, 0);
   await startRun(
     d,
     run.household,
-    sentRun(run.household, day, 0),
+    id,
     { workflow: "to_cook", audience: "cooks", about },
     later ? unseen : null,
   );
+  const word: Word = (key, slots) => render(w.templates, "en", key, slots).text;
+  const own = await cookRecipes(d.households, run.household, t.meals, word);
+  await sendRecipes(d, run.household, id, own);
 }
 
 /** The planners hear about the cook's plan: seen, or not yet. */

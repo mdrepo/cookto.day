@@ -21,9 +21,11 @@
   // Receipt photos are on (docs/runbooks/receipt-photos.md, step 4); "off"
   // here, or deleting the Gemini key, stops them. Keys and tokens are Worker
   // secrets, saved by the owner with apps/api/scripts/secret.sh, never here
-  // (ADR 0030).
+  // (ADR 0030). Recipes told to the bot or the website stay off until the
+  // owner has tried real ones (docs/runbooks/recipes.md).
   "vars": {
     "RECEIPT_PHOTOS": "on",
+    "RECIPE_READING": "off",
     "RECEIPT_MODEL": "gemini-2.5-flash-lite",
   },
   // The messenger's outbox is drained every minute, and its housekeeping

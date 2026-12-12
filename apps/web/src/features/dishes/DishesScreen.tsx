@@ -27,6 +27,13 @@ export function DishesScreen({ bar }: { bar: ReactNode }) {
           </Button>
         </Cluster>
       )}
+      {s.addOwn && (
+        <Cluster>
+          <Button kind="quiet" icon="plus" onClick={s.addOwn.run}>
+            {s.addOwn.label}
+          </Button>
+        </Cluster>
+      )}
       {s.none && (
         <Stack gap={3}>
           <EmptyState title={s.none.title}>{s.none.body}</EmptyState>

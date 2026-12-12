@@ -1,3 +1,5 @@
+import { contact, isFields, text } from "../ai/answer.js";
+
 // specs/129-receipt-photos.md, rules 6 and 8: we never trust the AI's
 // answer. Its shape, lengths and numbers are checked again here, and only the
 // shop, the date and the item lines go back, so nothing else it says reaches
@@ -30,18 +32,6 @@ export interface Receipt {
   addsUp?: boolean;
 }
 
-type Fields = Record<string, unknown>;
-
-const isFields = (value: unknown): value is Fields =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** Printable text, one line, within a length; anything else is dropped. */
-function text(value: unknown, max: number): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const clean = value.replace(/\p{C}/gu, " ").replace(/\s+/g, " ").trim();
-  return clean.length > 0 && clean.length <= max ? clean : undefined;
-}
-
 function number(value: unknown, min: number, max: number) {
   return typeof value === "number" && value >= min && value <= max
     ? value
@@ -52,18 +42,6 @@ function number(value: unknown, min: number, max: number) {
 function figure(value: string, min: number, max: number) {
   const plain = /^(?:S?\$)?(\d{1,7}(?:\.\d{1,3})?)(?:kg)?$/i.exec(value.trim());
   return plain ? number(Number(plain[1]), min, max) : undefined;
-}
-
-/**
- * A link, an email address, or a long number such as a phone or card
- * number: what an injected instruction would want someone to see.
- */
-function contact(value: string): boolean {
-  return (
-    /:\/\/|www\.|\.(com|net|org|io|sg)\b/i.test(value) ||
-    /[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(value) ||
-    /\d{8,}/.test(value.replace(/[\s()+-]/g, ""))
-  );
 }
 
 /** A real calendar date, written YYYY-MM-DD. */

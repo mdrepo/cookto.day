@@ -5,6 +5,7 @@ import {
   createSaveProblems,
   createHousehold,
   createMyDishes,
+  createOwnDishes,
   createPacks,
   createPantry,
   createPlans,
@@ -17,7 +18,8 @@ import {
 import { PHOTOS } from "@cookto/data/photos";
 import { browserKeyValue, browserRecordStore } from "@cookto/data-web";
 import { openCountries } from "@cookto/engine";
-import { queryOptions } from "@tanstack/react-query";
+import { loadOwnDishes } from "@cookto/usecases";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { LOCALES } from "./i18n/index.js";
 import { createQueries } from "./queries.js";
 
@@ -141,14 +143,55 @@ export const packs = createPacks(PHOTOS);
 /** The shopping list (specs/103). */
 export const shopping = createShopping(records, { changes });
 
+/** The household's own dishes (specs/303). */
+const own = createOwnDishes(records, { changes });
+
 /** What the kitchen's use cases need. */
-export const kitchen = { pantry, settings: settings.writer, packs, shopping };
+export const kitchen = {
+  pantry,
+  settings: settings.writer,
+  packs,
+  shopping,
+  own,
+};
 
 /** What receipt photos' use cases need, with the household's answers (specs/129). */
 export const receipts = {
   ...kitchen,
   answers: createReceiptAnswers(records, { changes }),
 };
+
+/** Their recipes as they were written, for the form. */
+export const ownRecipesQuery = queryOptions({
+  queryKey: ["own-dishes", "recipes"],
+  queryFn: ({ signal }) => own.reader.all(signal),
+});
+
+/**
+ * Their own dishes as one more pack, its foods the ones these cuisines know;
+ * null without any, so a household with none never loads the code.
+ */
+export const ownPackQuery = (cuisines: readonly string[]) =>
+  queryOptions({
+    queryKey: ["own-dishes", "pack", ...cuisines],
+    queryFn: async ({ signal }) => {
+      const all = await own.reader.all(signal);
+      if (all.dishes.length + all.removed.length === 0) return null;
+      const [use, answers, ...loaded] = await Promise.all([
+        loadOwnDishes(),
+        receipts.answers.reader.answers(signal),
+        // One that can't load now: its foods stay as they were typed.
+        ...cuisines.map((id) => packs.load(id).catch(() => null)),
+      ]);
+      return use.ownPack(
+        all,
+        loaded.filter((p) => p !== null),
+        answers,
+      );
+    },
+    // A cuisine just ticked: their dishes stay while its foods load.
+    placeholderData: keepPreviousData,
+  });
 
 /** What's on the shopping list. Hooks narrow it with `select`. */
 export const shoppingQuery = queryOptions({

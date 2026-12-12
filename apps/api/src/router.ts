@@ -1,3 +1,4 @@
+import type { Auth } from "./auth.js";
 import { AUTH_ROUTES } from "./auth/routes.js";
 import { sessionAuth } from "./auth/session.js";
 import { HOUSEHOLD_ROUTES } from "./household/routes.js";
@@ -11,6 +12,8 @@ import {
   withMessenger,
 } from "./messenger/routes.js";
 import { type ReadDeps, readReceipt } from "./receipts/read.js";
+import { readRecipe } from "./recipes/read.js";
+import type { RecipeReader } from "./recipes/reader.js";
 
 // Every request under /api/ (ADR 0025): a path takes its methods, and
 // anything else is 404 or 405, in JSON like every other answer.
@@ -20,7 +23,13 @@ export interface Deps extends ReadDeps {
   keys: () => Promise<KeysReport>;
   /** The messenger (#207), or null until its secrets are saved. */
   messenger: MessengerDeps | null;
+  /** Reads recipes (ADR 0036), or null while that's off. */
+  recipes?: RecipeReader | null;
 }
+
+/** The session sign-in made, once there's a messenger (specs/281). */
+const authOf = (deps: Deps): Auth =>
+  deps.messenger === null ? deps.auth : sessionAuth(deps.messenger);
 
 interface Route {
   method: string;
@@ -44,14 +53,18 @@ const ROUTES: Route[] = [
   {
     method: "POST",
     matches: exact("/api/receipts/read"),
-    // The session sign-in made, once there's a messenger (specs/281).
     answer: (request, deps) =>
-      readReceipt(
-        request,
-        deps.messenger === null
-          ? deps
-          : { ...deps, auth: sessionAuth(deps.messenger) },
-      ),
+      readReceipt(request, { ...deps, auth: authOf(deps) }),
+  },
+  {
+    method: "POST",
+    matches: exact("/api/recipes/read"),
+    answer: (request, deps) =>
+      readRecipe(request, {
+        ...deps,
+        reader: deps.recipes ?? null,
+        auth: authOf(deps),
+      }),
   },
   ...[
     ...MESSENGER_ROUTES,

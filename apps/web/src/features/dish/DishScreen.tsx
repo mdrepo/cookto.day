@@ -98,6 +98,11 @@ export function DishScreen({ bar }: { bar: ReactNode }) {
           <Button kind="plain" icon="arrow-left" onClick={s.onBack}>
             {s.back}
           </Button>
+          {s.edit && (
+            <Button kind="plain" onClick={s.edit.run}>
+              {s.edit.label}
+            </Button>
+          )}
         </Cluster>
       }
     >

@@ -25,6 +25,16 @@ export const kit: Kit = {
       ),
     },
     {
+      title: "Several lines",
+      render: (lang) => (
+        <Field label={words[lang].nameOptional}>
+          {(control) => (
+            <Input {...control} lines={4} defaultValue={words[lang].privacy} />
+          )}
+        </Field>
+      ),
+    },
+    {
       title: "Disabled",
       render: (lang) => (
         <Field label={words[lang].nameOptional}>

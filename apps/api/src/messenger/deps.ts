@@ -3,6 +3,7 @@ import type { AuthStore, Households, Links } from "@cookto/db";
 import type { Messenger } from "@cookto/messenger";
 import type { LogEntry } from "../log.js";
 import type { Reader } from "../receipts/reader.js";
+import type { Recipes } from "../recipes/reader.js";
 import type { Strikes, Usage } from "../usage/usage.js";
 import type { WorkflowDeps } from "../workflows/deps.js";
 
@@ -35,6 +36,8 @@ export interface MessengerDeps {
    * reader is null while they're off.
    */
   receipts?: { reader: Reader | null; usage: Usage; strikes: Strikes };
+  /** Recipes told in the chat (specs/303), the same way. */
+  recipes?: Recipes;
 }
 
 /** The link's token from the Authorization header, or null. */

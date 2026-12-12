@@ -1,4 +1,4 @@
-import { LIMITS, type Limit } from "./limits.js";
+import { type Limit, LIMITS_OF, type Subject } from "./limits.js";
 import type { Ticket, Verdict, Who } from "./usage.js";
 
 // The counts behind ADR 0028's limits, in SQLite. Synchronous on purpose: in
@@ -40,8 +40,8 @@ interface Counter {
   expires: string;
 }
 
-function counters(who: Who, at: Date): Counter[] {
-  return LIMITS.map((limit) => {
+function counters(who: Who, at: Date, what: Subject): Counter[] {
+  return LIMITS_OF[what].map((limit) => {
     const subject = limit.per === "everyone" ? "all" : who[limit.per];
     const daily = limit.period === "day";
     return {
@@ -60,12 +60,12 @@ export class Ledger {
     for (const statement of SCHEMA) sql.exec(statement);
   }
 
-  /** Counts one read against every limit, or, if any is reached, none. */
-  take(who: Who, at: Date): Verdict {
+  /** Counts one read against its every limit, or, if any is reached, none. */
+  take(who: Who, at: Date, what: Subject = "receipts"): Verdict {
     return this.transaction((): Verdict => {
       this.sql.exec("DELETE FROM counts WHERE expires <= ?", day(at));
       this.sql.exec("DELETE FROM tickets WHERE expires <= ?", day(at));
-      const all = counters(who, at);
+      const all = counters(who, at, what);
       const reached = all.find((c) => this.count(c.key) >= c.limit.max);
       if (reached)
         return {
@@ -108,8 +108,9 @@ export class Ledger {
   }
 
   /**
-   * Ends the day of the household behind a read: its daily count is set to
-   * its limit. The read stays counted, and can't be given back after.
+   * Ends the day of the household behind a read: its daily count, of
+   * receipts or of recipes, is set to its limit. The read stays counted, and
+   * can't be given back after.
    */
   strike(ticket: Ticket): void {
     this.transaction(() => {
@@ -119,7 +120,7 @@ export class Ledger {
       )[0] as { keys: string } | undefined;
       if (!row) return;
       const keys = JSON.parse(row.keys) as string[];
-      for (const limit of LIMITS) {
+      for (const limit of Object.values(LIMITS_OF).flat()) {
         if (limit.per !== "household" || limit.period !== "day") continue;
         const key = keys.find((k) => k.startsWith(`${limit.name}|`));
         if (key)

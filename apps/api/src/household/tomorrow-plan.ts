@@ -18,6 +18,7 @@ import {
   planMeals,
   tonightLines,
 } from "@cookto/usecases";
+import { isOwn, ownPacks } from "./own-dishes.js";
 
 export type { Planned };
 
@@ -56,7 +57,6 @@ export function packOf(id: string, packs: PackLoader = bundled) {
   return p;
 }
 
-/** The packs of the cuisines the household loaded. */
 /** The cuisines the household loaded, from its settings record. */
 export async function cuisinesOf(
   households: Households,
@@ -69,6 +69,10 @@ export async function cuisinesOf(
   return Array.isArray(kitchen.cuisines) ? kitchen.cuisines.map(String) : [];
 }
 
+/**
+ * The packs of the cuisines the household loaded, and after them its own
+ * dishes as one more (specs/303).
+ */
 export async function householdPacks(
   households: Households,
   household: string,
@@ -76,7 +80,8 @@ export async function householdPacks(
 ): Promise<AppPack[]> {
   const cuisines = await cuisinesOf(households, household);
   const all = await Promise.all(cuisines.map((id) => packOf(id, packs)));
-  return all.filter((p) => p !== null);
+  const loaded = all.filter((p) => p !== null);
+  return [...loaded, ...(await ownPacks(households, household, loaded))];
 }
 
 /** Every dish's English name in these packs. */
@@ -128,8 +133,11 @@ export interface Tomorrow {
   cookPlan: string;
   /** "Tonight: soak the chickpeas.", when a dish's prep starts tonight. */
   tonight: string[];
-  /** The cook's recipes page for these dishes. */
-  recipes: string;
+  /**
+   * The cook's recipes page for these dishes; null when they're all the
+   * household's own, which that page can't show (specs/303).
+   */
+  recipes: string | null;
   /** The day's first planned meal. */
   first: MealSlot;
   /** The cook's plan as data, kept to say what changes (specs/270). */
@@ -189,13 +197,16 @@ export async function tomorrowOf(
   const first = input?.planned[0];
   if (!input || !first) return null;
   const meals = planMeals(input);
-  const dishes = meals.map((m) => `${m.slot}.${m.id}.${String(m.n)}`);
+  const dishes = meals
+    .filter((m) => !isOwn(input.packs, m.id))
+    .map((m) => `${m.slot}.${m.id}.${String(m.n)}`);
+  const page = `${APP}/#/cook/${day}?d=${dishes.join(",")}&l=en`;
   return {
     day: dayWords(day, "en", { weekday: "long" }),
     plan: planLines(input, true).join("\n"),
     cookPlan: planLines(input, false).join("\n"),
     tonight: tonightLines(input),
-    recipes: `${APP}/#/cook/${day}?d=${dishes.join(",")}&l=en`,
+    recipes: dishes.length > 0 || meals.length === 0 ? page : null,
     first: first.slot,
     meals,
   };

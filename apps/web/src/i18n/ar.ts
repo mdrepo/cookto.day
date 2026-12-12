@@ -1,3 +1,4 @@
+import { arOwnDish } from "./ar-own-dish.js";
 import { arReceipt } from "./ar-receipt.js";
 import { arSettings } from "./ar-settings.js";
 import type { Messages } from "./en.js";
@@ -220,4 +221,5 @@ export const ar: Messages = {
   takeOutDish: "أخرِج {dish}",
   ...arSettings,
   ...arReceipt,
+  ...arOwnDish,
 };

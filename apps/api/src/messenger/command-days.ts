@@ -28,12 +28,21 @@ export interface Asked {
   d: MessengerDeps;
   w: WorkflowDeps;
   household: string;
+  /** Who asked, and the message they asked with. */
+  member: string;
+  seed: string;
   k: Kitchen;
   s: Schedule;
   clock: { day: string; time: string };
   /** Answers with a workflow's words, to the member who asked. */
   answer: (workflow: string, about: Record<string, unknown>) => Promise<void>;
 }
+
+/** The cook's lines, with Recipes when that page has any of them. */
+const saidToCook = (a: Asked, lines: string, recipes: string | null) =>
+  recipes === null
+    ? a.answer("cmd_said", { lines })
+    : a.answer("cmd_said_recipes", { lines, recipes });
 
 const wordsOf =
   (a: Asked) =>
@@ -94,7 +103,7 @@ export async function cooksTomorrow(a: Asked): Promise<string> {
     return "not-yet";
   }
   const lines = `${cookHello(a.k, a.w.templates, t.day)}\n${t.cookPlan}`;
-  await a.answer("cmd_said_recipes", { lines, recipes: t.recipes });
+  await saidToCook(a, lines, t.recipes);
   return "plan";
 }
 
@@ -128,8 +137,6 @@ export async function today(a: Asked, cook: boolean): Promise<string> {
   });
   const said = [hello, ...lines].join("\n");
   const t = cook ? await tomorrowOf(h, a.w.templates, a.household, day) : null;
-  if (t)
-    await a.answer("cmd_said_recipes", { lines: said, recipes: t.recipes });
-  else await a.answer("cmd_said", { lines: said });
+  await saidToCook(a, said, t?.recipes ?? null);
   return "today";
 }

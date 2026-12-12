@@ -1,6 +1,6 @@
 import type { MealSlot } from "@cookto/engine";
 import { addChildDish, childAddIn, removeChildDish } from "@cookto/usecases";
-import { namer } from "../../food.js";
+import { namer, packOfDish } from "../../food.js";
 import { fill } from "../../i18n/format.js";
 import { useWords } from "../../i18n/useWords.js";
 import { plans } from "../../platform.js";
@@ -20,13 +20,11 @@ export function useChildDishes() {
   const food = (id: string) =>
     name("ingredients", id).toLocaleLowerCase(locale);
   const k = { plans };
-  const packOf = new Map(
-    m.packs.flatMap((p) => p.dishes.map((d) => [d.id, p.id] as const)),
-  );
+  const packOf = packOfDish(m.packs);
   const childEats = (slot: MealSlot) =>
     m.members.some((x) => x.kind !== "adult" && x.meals.includes(slot));
   const options = (slot: MealSlot) =>
-    m.dishes
+    m.mine
       .filter((d) => d.for?.includes("child") && d.slots.includes(slot))
       .map((d) => ({
         key: d.id,

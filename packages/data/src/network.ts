@@ -1,4 +1,5 @@
 import { type ReceiptsApi, receiptsApi } from "./network-receipts.js";
+import { type RecipesApi, recipesApi } from "./network-recipes.js";
 
 // The app's network adapter (ADR 0024, 0025): our own API, nothing else.
 // The one file in the app that may call `fetch` (eslint.config.js). Every
@@ -275,11 +276,13 @@ export function createApi(
   HouseholdApi &
   HouseholdSendApi &
   TelegramAppApi &
-  ReceiptsApi {
+  ReceiptsApi &
+  RecipesApi {
   const call = callerOf(options);
   return {
     ...cookApi(call),
     ...receiptsApi(call),
+    ...recipesApi(call),
     ...householdSendApi(call),
     ...signInApi(call),
     ...syncApi(call),

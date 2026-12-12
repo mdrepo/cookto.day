@@ -42,7 +42,7 @@ describe("10. the command menus", () => {
     const menu = (chat: string) =>
       (e.h.channel.menus.get(chat) ?? []).map((c) => c.command);
     // With /out and /guests, the table's whole list (specs/270), and
-    // /receipt for everyone (specs/277).
+    // /receipt (specs/277) and /recipe (specs/303) for everyone.
     expect(menu(PLANNER_CHAT)).toEqual([
       "tomorrow",
       "today",
@@ -51,8 +51,15 @@ describe("10. the command menus", () => {
       "off",
       "list",
       "receipt",
+      "recipe",
     ]);
-    expect(menu(COOK_CHAT)).toEqual(["tomorrow", "today", "ranout", "receipt"]);
+    expect(menu(COOK_CHAT)).toEqual([
+      "tomorrow",
+      "today",
+      "ranout",
+      "receipt",
+      "recipe",
+    ]);
   });
 
   test("planners who cook have /ranout too", async () => {
@@ -68,6 +75,7 @@ describe("10. the command menus", () => {
       "list",
       "ranout",
       "receipt",
+      "recipe",
     ]);
   });
 });

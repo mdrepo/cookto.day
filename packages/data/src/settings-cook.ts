@@ -46,6 +46,18 @@ export interface SignInWriter {
   setSignedIn(signedIn: SignedIn | null): void;
 }
 
+/** "Read it", the first time (specs/129): not asked again on this phone. */
+export interface ReceiptsAgreedWriter {
+  agreeToReceipts(): void;
+}
+
+/** The same for "Tell us your recipe" (specs/303), asked on its own. */
+export interface RecipesAgreedWriter {
+  agreeToRecipes(): void;
+}
+
+export type AgreedWriter = ReceiptsAgreedWriter & RecipesAgreedWriter;
+
 const isString = (v: unknown): v is string => typeof v === "string";
 
 /** The saved cook, or none when missing or not what we saved. */

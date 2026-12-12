@@ -57,5 +57,7 @@ export type Event =
       ref: string;
       caption: string | null;
     }
+  /** A voice note (specs/303): its reference and its length, never the sound. */
+  | { kind: "voice"; ref: string; seconds: number }
   /** Any other file, a PDF say (specs/277): its name, never read. */
   | { kind: "file"; name: string | null };

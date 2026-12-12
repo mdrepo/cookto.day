@@ -64,15 +64,25 @@ export function mealIdeas(i: IdeasInput) {
     );
   const base = {
     slots,
-    dishes,
     pantry: i.pantry,
     staples: assumedStaples(packStaples(i.packs), i.pantry),
     skip: new Set(i.skip),
     childSlots,
   };
   const todayPlans = plannedOn(day);
+  // A dish of their own they removed stays the meal it was planned for, and
+  // is an idea for nothing else (specs/303).
+  const removed = i.packs.flatMap((p) => p.removed ?? []);
+  const withPlanned = (planned: Partial<Record<MealSlot, string>>) => [
+    ...dishes,
+    ...removed.flatMap((d) => {
+      const its = slots.filter((s) => planned[s] === d.id);
+      return its.length > 0 ? [{ ...d, slots: its }] : [];
+    }),
+  ];
   const today = cookTodayForMeals({
     ...base,
+    dishes: withPlanned(todayPlans),
     today: day,
     planned: todayPlans,
     avoid: new Set([
@@ -87,6 +97,7 @@ export function mealIdeas(i: IdeasInput) {
     i.now.slice(11) >= EVENING
       ? cookTodayForMeals({
           ...base,
+          dishes: withPlanned(plannedOn(next)),
           today: next,
           planned: plannedOn(next),
           avoid: new Set([

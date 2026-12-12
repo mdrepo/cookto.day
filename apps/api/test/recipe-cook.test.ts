@@ -66,22 +66,14 @@ describe("13. the cook gets the recipe", () => {
     expect(texts(said).slice(-3)).toEqual(RECIPE);
   });
 
-  test("a plan of our dishes is sent as it was", async () => {
-    const r = await recipeChat();
+  test("a plan of our dishes goes as it did; changed to its own dish, the recipe goes too", async () => {
+    const r = await recipeChat({ records: [own()] });
     r.e.at("22:00");
     await r.e.tick();
     await r.e.press(PLANNER_CHAT, "Send it");
     expect(texts(r.e.to(COOK_CHAT)).at(-1)).toBe(
       "Tap Got it once you've seen it.",
     );
-  });
-
-  test("changed to its own dish after the plan went, the recipe goes too", async () => {
-    const r = await recipeChat({ records: [own()] });
-    r.e.at("22:00");
-    await r.e.tick();
-    await r.e.press(PLANNER_CHAT, "Send it");
-    r.e.to(COOK_CHAT);
     await r.e.pushed(planRecord("lunch", "own-1", 2));
     r.e.at("22:03");
     await r.e.tick();

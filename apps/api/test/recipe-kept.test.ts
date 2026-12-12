@@ -7,7 +7,7 @@ import {
   SHOWN,
   SMOOTHIE,
 } from "./recipe-support.js";
-import { COOK_CHAT, PLANNER_CHAT } from "./tomorrow-support.js";
+import { COOK_CHAT, planRecord, PLANNER_CHAT } from "./tomorrow-support.js";
 
 // specs/303-own-recipes.md, criteria 11, 12 and 14, where they meet: a
 // recipe goes to the question asked last, one that's begun isn't lost when a
@@ -82,11 +82,23 @@ test("a long recipe comes as messages Telegram takes", async () => {
   expect(said.join(" ")).toContain("12. Stir");
 });
 
-test("a record that isn't a whole recipe is left out, and the plan still goes", async () => {
+test("a record that isn't a whole recipe is left out, and the plan still goes with the one that is", async () => {
   const r = await recipeChat({
-    records: [record("own-dishes", "own-bad", { name: "Half a dish" })],
+    plans: [planRecord("lunch", "own-1")],
+    records: [
+      record("own-dishes", "own-bad", { name: "Half a dish" }),
+      record("own-dishes", "own-1", {
+        name: "Banana smoothie",
+        serves: 2,
+        meals: ["lunch"],
+        ingredients: [{ name: "banana" }],
+        steps: [],
+      }),
+    ],
   });
   r.e.at("22:00");
   await r.e.tick();
-  expect(texts(r.e.to(PLANNER_CHAT)).join(" ")).toContain("Dal tadka");
+  expect(texts(r.e.to(PLANNER_CHAT))).toContain(
+    "Lunch for 2: Banana smoothie.",
+  );
 });

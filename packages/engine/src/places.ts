@@ -1,5 +1,6 @@
 // Where people live (ADR 0026): it sets the currency and the shops whose
-// bills we read. Singapore first; the others are coming soon (specs/65).
+// bills we read. Singapore and India are open (specs/65, specs/296); the UAE
+// is coming soon.
 
 export const COUNTRIES = {
   SG: {
@@ -13,7 +14,7 @@ export const COUNTRIES = {
     ],
     soon: false,
   },
-  IN: { currency: "₹", shops: ["Blinkit", "Zepto", "BigBasket"], soon: true },
+  IN: { currency: "₹", shops: ["Blinkit", "Zepto", "BigBasket"], soon: false },
   AE: {
     currency: "AED",
     shops: ["Carrefour", "noon Minutes", "talabat mart"],

@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { COUNTRIES, openCountries } from "../src/places.js";
 
 // specs/65-onboarding.md, criterion 1: where people live sets the currency and
-// the shops. Singapore first; India and the UAE are coming soon.
+// the shops. specs/296-india-in-setup.md, criterion 3: Singapore and India
+// are open; the UAE is coming soon.
 
 describe("where people live", () => {
   test("Singapore is open, in S$, with the shops people there use", () => {
@@ -17,12 +18,14 @@ describe("where people live", () => {
     ]);
   });
 
-  test("India and the United Arab Emirates are coming soon", () => {
-    expect(COUNTRIES.IN.soon).toBe(true);
-    expect(COUNTRIES.AE.soon).toBe(true);
+  test("India is open, in ₹, with Blinkit, Zepto and BigBasket", () => {
+    expect(COUNTRIES.IN.soon).toBe(false);
+    expect(COUNTRIES.IN.currency).toBe("₹");
+    expect(COUNTRIES.IN.shops).toEqual(["Blinkit", "Zepto", "BigBasket"]);
   });
 
-  test("only the open countries can be chosen", () => {
-    expect(openCountries()).toEqual(["SG"]);
+  test("the open countries are Singapore, then India; the UAE is coming soon", () => {
+    expect(openCountries()).toEqual(["SG", "IN"]);
+    expect(COUNTRIES.AE.soon).toBe(true);
   });
 });

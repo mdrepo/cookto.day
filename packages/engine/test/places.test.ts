@@ -24,11 +24,8 @@ describe("where people live", () => {
     expect(COUNTRIES.IN.shops).toEqual(["Blinkit", "Zepto", "BigBasket"]);
   });
 
-  test("the United Arab Emirates is coming soon", () => {
-    expect(COUNTRIES.AE.soon).toBe(true);
-  });
-
-  test("the open countries are Singapore, then India", () => {
+  test("the open countries are Singapore, then India; the UAE is coming soon", () => {
     expect(openCountries()).toEqual(["SG", "IN"]);
+    expect(COUNTRIES.AE.soon).toBe(true);
   });
 });

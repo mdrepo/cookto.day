@@ -9,12 +9,10 @@ import { Onboarding } from "./support/onboarding.js";
 test.describe("A warm voice", () => {
   test("setup greets a family", async ({ page }) => {
     const start = new Onboarding(page);
-    const main = page.locator("body");
+    const main = start.screen();
     await start.open();
     await expect(start.title()).toHaveText("First, where's your kitchen?");
-    await expect(main).toContainText(
-      "So your prices and bills look like home.",
-    );
+    await expect(main).toContainText("It sets your currency.");
     await start.next();
     await expect(start.title()).toHaveText("Who's at the table?");
     await expect(main).toContainText(

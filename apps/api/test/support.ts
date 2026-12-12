@@ -20,7 +20,7 @@ export function ledger(start = "2026-10-16T09:00:00Z") {
     (work) => db.transaction(work)(),
   );
   const usage: Usage = {
-    take: (who) => Promise.resolve(counts.take(who, clock.now)),
+    take: (who, what) => Promise.resolve(counts.take(who, clock.now, what)),
     giveBack: (ticket) => {
       counts.giveBack(ticket);
       return Promise.resolve();

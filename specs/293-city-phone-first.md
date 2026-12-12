@@ -1,0 +1,102 @@
+# #293: The city's first minute on a phone
+
+- **Issue:** #293
+- **Approval:** the owner says "ok spec" on the PR this file opens. No tests or code until then (ADR 0035).
+- **Where it lives:**
+  - `city/scripts/city-intro-lib.ts`, pure: `startAt(village)` says which house the city opens on, and `INTRO` holds the introduction's words. Unit tests in `city/test/city-intro.test.ts`.
+  - `city/page/`: the introduction is plain HTML in the page, so it shows before the 3D has loaded. The camera opens on the house `startAt` gives.
+
+## Why
+
+Most people will open the city on a phone first, from a link someone sent them. Today they get the whole board from far away: the houses are too small to see, about 14 "ADR 0022"-style tags crowd the view, and nothing says what cookto.day is or what they're looking at.
+
+**The job:** someone who has never seen the code understands in about 20 seconds what cookto.day is and what a house, a road and a lit window mean, then taps one thing.
+
+**How we'll know:** the owner hands a phone to two people who haven't seen the city. After the introduction, each can say what the app does and what a house is.
+
+## Decisions
+
+- **The city opens on a place, not a zoom level.** It opens close on the Today house: its screen readable on the front wall, its neighbours on the lane in frame. The screen is the bridge from an app people recognise to the code behind it. From further out, any view shows labels rather than houses. "Whole city" still shows the whole board.
+- **The introduction is a sheet at the bottom**, within thumb reach, over the village. It is not a page before the city:
+  - a title, three short sentences and two buttons;
+  - "Show me around" runs the existing tour "What the Today screen rests on"; no new tour;
+  - "Look around myself" closes it;
+  - a "?" button in the toolbar opens it again.
+- **It is in the page's HTML**, so it shows within a second, while the page's 3.4 MB and three.js are still loading. It is the loading screen too.
+- **It shows on the first visit only.** The browser remembers that it was closed (localStorage). Nothing leaves the browser.
+- **The words.** Draft, the owner may rewrite them:
+  - **This is cookto.day's code, as a village**
+  - cookto.day is a free app that suggests what to cook from what's in your fridge.
+  - Each house is one file of its code; the more files use it, the taller it stands. Roads run from a file to the files it uses, and lit windows have a test.
+  - Drag to move, pinch to zoom, tap a house to open it.
+- **The hint that floats up today** ("Tap anything to open it · drag to move · pinch or scroll to zoom") goes. Its words are the introduction's last line.
+- **The same on a computer**, with the sheet at the bottom centre, not full width.
+- **English only**, as the rest of the city is.
+
+## Acceptance criteria
+
+Criteria 1 to 3 are unit tests of `city-intro-lib.ts` on a made-up village. Criteria 4 to 8 are checked by hand on the built page in Chromium: a phone at 390×844 and a computer at 1440×900, with screenshots in the PR.
+
+### 1. the city opens on the Today house
+
+- **Given** a village whose `home` plot holds the Today screen's house, with its picture, and other houses
+- **When** `startAt` is asked where to open
+- **Then** it gives the Today screen's house
+
+### 2. it still opens somewhere sensible
+
+- **Given** a village built with `--no-pictures`
+- **When** `startAt` is asked where to open
+- **Then** it still gives the Today screen's house
+- **And given** a village with no `home` plot, it gives the first house of the first plot that has houses
+
+### 3. the introduction is short and says what matters
+
+- **Given** the introduction's words
+- **Then** it has a title, the two buttons "Show me around" and "Look around myself", and at most 70 words in all
+- **And** it says what cookto.day is, and what a house, a road and a lit window mean
+
+### 4. a first visit on a phone (by hand)
+
+- **Given** a phone that has never opened the city
+- **When** it opens the page
+- **Then** the introduction shows within a second, before the village has loaded
+- **And** it covers at most the bottom 45% of the screen
+- **And** once the village has loaded, the Today house stands above the sheet, its screen and name board readable
+
+### 5. the two ways in (by hand)
+
+- **Given** the introduction is showing
+- **When** the person taps "Show me around"
+- **Then** the sheet closes and the tour "What the Today screen rests on" runs
+- **When** the person taps "Look around myself" instead
+- **Then** the sheet closes and the view stays where it is
+
+### 6. a second visit (by hand)
+
+- **Given** the introduction was closed once
+- **When** the page opens again
+- **Then** no sheet shows, and the city opens on the Today house
+- **When** the person taps "?"
+- **Then** the introduction shows again
+
+### 7. on a computer (by hand)
+
+- **Given** a first visit at 1440×900
+- **Then** the same introduction shows at the bottom centre, and the city opens on the Today house
+
+### 8. nothing else changes (by hand)
+
+- **Given** the introduction is closed
+- **Then** the page has no console errors
+- **And** tapping a house opens its card, and search, tours, the notice board, a gate, the town hall and the workshop still work
+- **And** "Whole city" still shows the whole board
+
+## Out of scope
+
+Each is its own issue:
+
+- making the village light enough for a phone (#294: 9.1 million triangles a frame today);
+- the toolbar in one row on a phone;
+- the gate and people tags crowding the far view;
+- zoom levels.

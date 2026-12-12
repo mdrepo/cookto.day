@@ -11,6 +11,11 @@ export class Onboarding {
     await this.page.goto("/");
   }
 
+  /** Step 1 again, by its address: where they live. */
+  async openWhere(): Promise<void> {
+    await this.page.goto("/#/start/where");
+  }
+
   title(): Locator {
     return this.page.getByRole("heading", { level: 1 });
   }

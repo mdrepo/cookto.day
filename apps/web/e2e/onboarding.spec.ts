@@ -16,12 +16,47 @@ test.describe("Onboarding", () => {
     await expect(start.countryCard("Singapore")).toContainText(
       "S$ · RedMart · GrabMart · foodpanda mart · Cold Storage · Sheng Siong",
     );
-    for (const name of ["India", "United Arab Emirates"]) {
-      await expect(start.country(name)).toBeDisabled();
-      await expect(start.country(name)).toHaveAccessibleDescription(
-        "Coming soon",
-      );
-    }
+    await expect(page.getByText("It sets your currency.")).toBeVisible();
+    // India opened in specs/296; the UAE is still coming soon.
+    await expect(start.country("United Arab Emirates")).toBeDisabled();
+    await expect(
+      start.country("United Arab Emirates"),
+    ).toHaveAccessibleDescription("Coming soon");
+  });
+
+  // specs/296-india-in-setup.md, criteria 1 and 2.
+
+  test("India can be chosen in step 1", async ({ page }) => {
+    const start = new Onboarding(page);
+    await start.open();
+    await start.country("India").check();
+    await expect(start.country("India")).toBeChecked();
+    await expect(start.countryCard("India")).toContainText(
+      "₹ · Blinkit · Zepto · BigBasket",
+    );
+    await expect(start.countryCard("India")).not.toContainText("Coming soon");
+    await expect(start.country("United Arab Emirates")).toBeDisabled();
+    await expect(
+      start.country("United Arab Emirates"),
+    ).toHaveAccessibleDescription("Coming soon");
+  });
+
+  test("India is remembered", async ({ page }) => {
+    const start = new Onboarding(page);
+    await start.open();
+    await start.country("India").check();
+    await start.next();
+    await start.next();
+    await start.tick("North Indian");
+    await start.next();
+    await start.next();
+    await start.button("Go to my kitchen").click();
+    await expect(start.household()).toHaveText("1 person · 2 meals a day");
+
+    await page.reload();
+    await expect(start.title()).toHaveText("cookto.day");
+    await start.openWhere();
+    await expect(start.country("India")).toBeChecked();
   });
 
   test("everyone who eats at home, with their meals", async ({ page }) => {

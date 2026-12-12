@@ -11,8 +11,9 @@ import { COOK_CHAT, evening, PLANNER_CHAT } from "./tomorrow-support.js";
 // welcome Start gives; a member's message no question took gets a way
 // forward. The fake messenger and a fixed clock, as specs/260's tests.
 
+// The welcome and "set up" lines in #285's warm voice.
 const WELCOME =
-  "Hello! I help your family plan its meals, and send them to your cook. Setting up takes a minute.";
+  "Hello! I'm here so nobody has to ask \"what's for dinner?\" again. Setting up takes a minute.";
 const NOT_UNDERSTOOD = ["I didn't catch that.", "Type / to see what I can do."];
 
 let updates = 0;
@@ -77,7 +78,7 @@ describe("specs/284: a first hi", () => {
     await send(h, "c-new", MAYUR, { kind: "text", text: "hi" });
     expect(to(h, "c-new")).toEqual([
       {
-        text: "You're set up.",
+        text: "Welcome back, your kitchen's just where you left it.",
         buttons: [{ label: "Open cookto.day", app: CHANGE }],
       },
     ]);

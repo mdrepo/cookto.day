@@ -24,21 +24,14 @@ describe("the page before its script runs", () => {
 describe("language switch", () => {
   // Hindi, Marathi and Arabic load after the first page (ADR 0013), which
   // this one-file build can't do: e2e/languages.spec.ts previews them.
-  test.each([
-    [
-      "en",
-      "ltr",
+  test('previewing "en" sets lang, direction "ltr" and the words', () => {
+    const page = openPage({ search: "?preview-language=en" });
+    expect(page.doc.documentElement.lang).toBe("en");
+    expect(page.doc.documentElement.dir).toBe("ltr");
+    expect(page.emptyState().body).toBe(
       "Tell us what you cook and what you've got, and the ideas start rolling in.",
-    ],
-  ])(
-    "previewing %p sets lang, direction %p and the words",
-    (code, dir, body) => {
-      const page = openPage({ search: `?preview-language=${code}` });
-      expect(page.doc.documentElement.lang).toBe(code);
-      expect(page.doc.documentElement.dir).toBe(dir);
-      expect(page.emptyState().body).toBe(body);
-    },
-  );
+    );
+  });
 
   // The language list is in Settings (#84), which loads after the first
   // page since it moved under More (specs/175): e2e/languages.spec.ts shows

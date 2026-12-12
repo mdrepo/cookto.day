@@ -43,7 +43,7 @@ test.describe("Your own dishes", () => {
     await expect(k.dishList("You have")).toContainText("Banana");
     await expect(k.dishList("You need")).toContainText("Milk");
     await k.press("Add to my list");
-    await k.home();
+    await own.today();
     expect(await k.pickedDish("Breakfast")).toBe("Banana smoothie");
     await k.tabs().getByRole("button", { name: "Fridge", exact: true }).click();
     await page.getByRole("button", { name: /^Shopping list/ }).click();

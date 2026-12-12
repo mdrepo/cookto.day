@@ -26,9 +26,10 @@ export async function breakfastHousehold(
   await start.open();
   await start.next();
   for (let n = 1; n < adults; n++) await start.add("Adult");
+  // The person added last is the one whose card is open (#114).
   await start
     .people()
-    .first()
+    .last()
     .getByRole("button", { name: "Breakfast" })
     .click();
   await start.next();
@@ -54,6 +55,12 @@ export class OwnDishes {
       .getByRole("button", { name: "My dishes", exact: true })
       .click();
     await expect(this.k.title()).toHaveText("My dishes");
+  }
+
+  /** Today, by its tab: a dish's "Back" goes to My dishes, not Today. */
+  async today(): Promise<void> {
+    await this.k.tabs().getByRole("button", { name: "Today" }).click();
+    await expect(this.k.title()).toHaveText("cookto.day");
   }
 
   /** My dishes, then "Add your own dish". */

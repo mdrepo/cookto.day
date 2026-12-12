@@ -14,6 +14,12 @@ import { enterTelegram } from "../../telegram.js";
 const proof = () =>
   new URLSearchParams(location.hash.slice(1)).get("tgWebAppData") ?? "";
 
+/** "Open the list" asks for the shopping list (specs/276); the rest, Today. */
+const asked = () =>
+  new URLSearchParams(location.search).get("to") === "list"
+    ? "/#/kitchen/list"
+    : "/#/";
+
 export function useTelegramOpen() {
   const { t } = useWords();
   const [refused, setRefused] = useState(false);
@@ -37,12 +43,12 @@ export function useTelegramOpen() {
         onboarded: settings.store.getState().onboarded,
         settings: settings.writer,
       });
-      // Today, or setup when there's no household yet (specs/260), with
-      // the proof gone from the address.
+      // The page asked for, or setup when there's no household yet
+      // (specs/260), with the proof gone from the address.
       history.replaceState(
         null,
         "",
-        opened === "setup" ? "/#/start/where" : "/#/",
+        opened === "setup" ? "/#/start/where" : asked(),
       );
       dispatchEvent(new HashChangeEvent("hashchange"));
     });

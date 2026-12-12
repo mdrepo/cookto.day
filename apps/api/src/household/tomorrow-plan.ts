@@ -30,6 +30,8 @@ export type { Planned };
 export const APP = "https://cookto.day";
 /** Where "Change" opens: Tomorrow, inside Telegram, signing in there. */
 export const CHANGE = `${APP}/?from=telegram`;
+/** Where "Open the list" opens: the shopping list, the same way (specs/276). */
+export const LIST = `${CHANGE}&to=list`;
 
 type Row = Record<string, unknown> & { id: string; version: number };
 

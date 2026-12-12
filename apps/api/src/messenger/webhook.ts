@@ -6,7 +6,7 @@ import { commanded } from "./commands.js";
 import { iso, type MessengerDeps } from "./deps.js";
 import { setMenus, setPlannerMenu } from "./menus.js";
 import { receiptFile, receiptPhoto } from "./receipt-photo.js";
-import { NOT_UNDERSTOOD, withApp, WORDS } from "./words.js";
+import { NOT_UNDERSTOOD, tell, withApp, WORDS } from "./words.js";
 
 // POST /api/messenger/telegram (spec #207): what the cook sends. The
 // messenger verifies and records; this decides. Start with a code signs the
@@ -21,14 +21,9 @@ import { NOT_UNDERSTOOD, withApp, WORDS } from "./words.js";
 
 const text = (t: string): Message => ({ kind: "text", text: t });
 
-/** Reply to a chat that has no conversation: sent, not recorded. */
-async function tell(d: MessengerDeps, chat: string, t: string): Promise<void> {
-  await d.messenger.channel.deliver(chat, text(t)).catch(() => undefined);
-}
-
 /** Reply within a conversation: recorded, queued, sent after the answer. */
-async function reply(d: MessengerDeps, conversation: string, t: string) {
-  await d.messenger.send(conversation, text(t));
+async function reply(d: MessengerDeps, conversation: string, says: Message[]) {
+  for (const m of says) await d.messenger.send(conversation, m);
   d.after(d.messenger.drain());
 }
 
@@ -62,9 +57,7 @@ async function welcomed(d: MessengerDeps, got: Received): Promise<string> {
   const { chat, conversation } = got;
   const home = await homeOf(d, got);
   if (home !== null) {
-    await d.messenger.channel
-      .deliver(chat, withApp("welcome_back"))
-      .catch(() => undefined);
+    await tell(d, chat, withApp("welcome_back"));
     await setMenus(d, home.id);
     return "welcome-back";
   }
@@ -72,9 +65,7 @@ async function welcomed(d: MessengerDeps, got: Received): Promise<string> {
     await reply(d, conversation.id, WORDS.connected);
     return "connected-again";
   }
-  await d.messenger.channel
-    .deliver(chat, withApp("welcome"))
-    .catch(() => undefined);
+  await tell(d, chat, withApp("welcome"));
   return "welcome";
 }
 
@@ -142,7 +133,7 @@ async function toRuns(
     if (press === null) return null;
     if (press.doneAlready && d.workflows) {
       const done = render(d.workflows.templates, "en", "done_already");
-      await reply(d, conversation.id, done.text);
+      await reply(d, conversation.id, [text(done.text)]);
     }
     return `run-${press.result}`;
   }
@@ -189,7 +180,7 @@ async function handle(d: MessengerDeps, got: Received): Promise<string> {
   if (receipts && event.kind === "photo")
     return receiptPhoto(d, got, event.ref);
   if (receipts && event.kind === "file") return receiptFile(d, got);
-  for (const line of NOT_UNDERSTOOD) await reply(d, conversation.id, line);
+  await reply(d, conversation.id, NOT_UNDERSTOOD.map(text));
   return "kept";
 }
 

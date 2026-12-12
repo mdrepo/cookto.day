@@ -4,7 +4,7 @@ import { createChanges, createShopping } from "@cookto/data";
 import { cookWords, kitchenOf } from "../household/people.js";
 import { householdStore } from "../household/record-store.js";
 import { clockOf, schedule } from "../household/schedule.js";
-import { CHANGE, householdPacks } from "../household/tomorrow-plan.js";
+import { householdPacks, LIST } from "../household/tomorrow-plan.js";
 import { runId, startRun } from "../workflows/tomorrow.js";
 import {
   type Asked,
@@ -13,7 +13,7 @@ import {
   today,
 } from "./command-days.js";
 import { iso, type MessengerDeps } from "./deps.js";
-import { withApp } from "./words.js";
+import { tell, withApp } from "./words.js";
 
 // The commands (specs/270): answered in the chat, with buttons. A command
 // comes from a member's chat; whose household it is, and as what, decide
@@ -34,8 +34,8 @@ const list: Handler = async (a) => {
   const nameOf = (id: string) =>
     packs.map((p) => p.words.en?.ingredients[id]).find(Boolean) ?? id;
   const names = items.map((i) => nameOf(i.ingredient).toLocaleLowerCase("en"));
-  if (names.length === 0) await a.answer("cmd_list_empty", { page: CHANGE });
-  else await a.answer("cmd_list", { items: names.join(", "), page: CHANGE });
+  if (names.length === 0) await a.answer("cmd_list_empty", { page: LIST });
+  else await a.answer("cmd_list", { items: names.join(", "), page: LIST });
   return "list";
 };
 
@@ -106,9 +106,7 @@ export async function commanded(
     conversation?.owner.kind === "member" ? conversation.owner.id : null;
   const who = member && (await d.households.whose(member).catch(() => null));
   if (!conversation || !member || !who) {
-    await d.messenger.channel
-      .deliver(chat, withApp("welcome"))
-      .catch(() => undefined);
+    await tell(d, chat, withApp("welcome"));
     return "command-stranger";
   }
   const w = d.workflows;

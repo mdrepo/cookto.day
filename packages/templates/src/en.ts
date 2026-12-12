@@ -13,24 +13,24 @@ import type { Catalogue } from "./template.js";
 export const EN: Catalogue = {
   connected: {
     kind: "text",
-    body: "Connected. I'll send you tomorrow's plan each evening. What we send each other is kept for 90 days. Send /stop any time to stop, and it's all deleted.",
+    body: "Connected.\nI'll send you tomorrow's plan each evening.\nWhat we send each other is kept for 90 days.\nSend /stop any time to stop, and it's all deleted.",
   },
   bad_code: {
     kind: "text",
-    body: "That code didn't work. Ask the app for a fresh one.",
+    body: "That code didn't work.\nAsk the app for a fresh one.",
   },
-  signed_in: { kind: "text", body: "You're signed in. Head back to the app." },
+  signed_in: { kind: "text", body: "You're signed in.\nHead back to the app." },
   joined: {
     kind: "text",
-    body: "You're in, welcome to the family kitchen. Sign in on your phone to see the plan.",
+    body: "You're in, welcome to the family kitchen.\nSign in on your phone to see the plan.",
   },
   removed: {
     kind: "text",
-    body: "You've been removed. Nothing more will come from me.",
+    body: "You've been removed.\nNothing more will come from me.",
   },
   stopped: {
     kind: "text",
-    body: "Stopped and deleted. Nothing more will come from me.",
+    body: "Stopped and deleted.\nNothing more will come from me.",
   },
   // A message no question took (specs/284): a way forward.
   not_understood: {

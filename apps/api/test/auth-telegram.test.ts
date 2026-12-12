@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { me, signInStatus, signOut, startSignIn } from "../src/auth/routes.js";
 import { webhook } from "../src/messenger/webhook.js";
-import { WORDS } from "../src/messenger/words.js";
 import { cookieValue, withCookie } from "./auth-support.js";
+import { REPLIES, said } from "./fixed-replies.js";
 import { incoming, linked } from "./messenger-flow.js";
 import { ask, harness, type Harness } from "./messenger-support.js";
 
@@ -72,13 +72,7 @@ describe("6. Start makes the account, once", () => {
       { channel: "fake", userId: "42", account: "acct-1", name: "Mayur" },
     ]);
     expect(h.auth.links.get(made.code)?.usedAt).not.toBeNull();
-    expect(h.channel.deliveries).toEqual([
-      {
-        chat: "chat-42",
-        message: { kind: "text", text: WORDS.signedIn },
-        edits: undefined,
-      },
-    ]);
+    expect(h.channel.deliveries).toEqual(said("chat-42", REPLIES.signedIn));
     expect(await h.store.find("fake", "chat-42")).toBeNull();
     expect(h.logged.at(-1)).toMatchObject({
       route: "messenger/telegram",
@@ -105,13 +99,7 @@ describe("6. Start makes the account, once", () => {
     });
     await webhook(incoming(u), h.deps);
     await h.settle();
-    expect(h.channel.deliveries).toEqual([
-      {
-        chat: "chat-7",
-        message: { kind: "text", text: WORDS.badCode },
-        edits: undefined,
-      },
-    ]);
+    expect(h.channel.deliveries).toEqual(said("chat-7", REPLIES.badCode));
     expect([...h.auth.accounts]).toHaveLength(1);
     expect(h.logged.at(-1)).toMatchObject({ outcome: "bad-code" });
   });
@@ -234,10 +222,7 @@ describe("9. the cook's code still works", () => {
     });
     await webhook(incoming(u), h.deps);
     await h.settle();
-    expect(h.channel.deliveries.at(-1)?.message).toEqual({
-      kind: "text",
-      text: WORDS.connected,
-    });
+    expect(h.channel.deliveries).toEqual(said("chat-1", REPLIES.connected));
     expect([...h.auth.accounts]).toHaveLength(0);
   });
 });

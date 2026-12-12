@@ -10,9 +10,12 @@ import type { HouseholdServer } from "./household.js";
 export const RECIPES =
   "/#/cook/2026-10-20?d=breakfast.poha.3,lunch.dal-tadka.2&l=en";
 
-/** The address "Change" opens, with Telegram's proof after the #. */
-export const fromTelegram = (proof: string) =>
-  `/?from=telegram#tgWebAppData=${encodeURIComponent(
+/**
+ * The address "Change" opens, with Telegram's proof after the #; or, with
+ * `to`, the one "Open the list" does (specs/276).
+ */
+export const fromTelegram = (proof: string, to?: string) =>
+  `/?from=telegram${to === undefined ? "" : `&to=${to}`}#tgWebAppData=${encodeURIComponent(
     `user=${encodeURIComponent('{"id":42,"first_name":"Mayur"}')}&auth_date=1&hash=${proof}`,
   )}&tgWebAppVersion=7.0&tgWebAppPlatform=android`;
 

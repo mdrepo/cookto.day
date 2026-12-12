@@ -10,13 +10,13 @@ const say = (id: string, slots = {}) => render({ en: EN }, "en", id, slots);
 describe("6. the bot's hello and setup", () => {
   test("codes, signing in and joining", () => {
     expect(say("bad_code").text).toBe(
-      "That code didn't work. Ask the app for a fresh one.",
+      "That code didn't work.\nAsk the app for a fresh one.",
     );
     expect(say("signed_in").text).toBe(
-      "You're signed in. Head back to the app.",
+      "You're signed in.\nHead back to the app.",
     );
     expect(say("joined").text).toBe(
-      "You're in, welcome to the family kitchen. Sign in on your phone to see the plan.",
+      "You're in, welcome to the family kitchen.\nSign in on your phone to see the plan.",
     );
   });
 });

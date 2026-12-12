@@ -5,15 +5,13 @@ import { home, MAYUR } from "./household-flow.js";
 import { incoming } from "./messenger-flow.js";
 import { type Harness, harness } from "./messenger-support.js";
 import { receiptChat, texts } from "./receipt-chat-support.js";
+import { REPLIES, welcomed } from "./fixed-replies.js";
 import { COOK_CHAT, evening, PLANNER_CHAT } from "./tomorrow-support.js";
 
 // specs/284-first-hi.md: a first message to the bot, before Start, gets the
 // welcome Start gives; a member's message no question took gets a way
 // forward. The fake messenger and a fixed clock, as specs/260's tests.
 
-// The welcome and "set up" lines in #285's warm voice.
-const WELCOME =
-  "Hello! I'm here so nobody has to ask \"what's for dinner?\" again. Setting up takes a minute.";
 const NOT_UNDERSTOOD = ["I didn't catch that.", "Type / to see what I can do."];
 
 let updates = 0;
@@ -52,12 +50,7 @@ describe("specs/284: a first hi", () => {
       { id: "99", name: "Asha" },
       { kind: "text", text: "hi" },
     );
-    expect(to(h, "99")).toEqual([
-      {
-        text: WELCOME,
-        buttons: [{ label: "Set up your kitchen", app: CHANGE }],
-      },
-    ]);
+    expect(h.channel.deliveries).toEqual(welcomed("99"));
     expect(h.auth.accounts.size).toBe(0);
     expect(h.households.rows.size).toBe(0);
     expect(await h.deps.messenger.store.find("fake", "99")).toBeNull();
@@ -66,7 +59,7 @@ describe("specs/284: a first hi", () => {
   test("2. a photo from someone new gets the welcome too, and isn't read", async () => {
     const r = await receiptChat();
     await r.photo("99");
-    expect(texts(r.e.to("99"))).toEqual([WELCOME]);
+    expect(texts(r.e.to("99"))).toEqual(REPLIES.welcome);
     expect(r.ai.seen).toHaveLength(0);
     expect(r.counts.counted()).toBe(0);
   });

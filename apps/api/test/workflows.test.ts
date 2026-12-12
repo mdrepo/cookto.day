@@ -153,7 +153,8 @@ describe("the switches", () => {
     expect((await e.w.runs.get(id))?.step).toBe("ask");
     await e.say({ kind: "stopped" });
     expect(e.said()).toEqual([
-      "Stopped and deleted. Nothing more will come from me.",
+      "Stopped and deleted.",
+      "Nothing more will come from me.",
     ]);
   });
 

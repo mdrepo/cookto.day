@@ -16,9 +16,10 @@ describe("today's replies, as templates", () => {
       removed: "removed",
       stopped: "stopped",
     };
+    // specs/276: a message a sentence, the template's lines.
     for (const [key, id] of Object.entries(ids))
-      expect(render({ en: EN }, "en", id).text).toBe(
-        WORDS[key as keyof typeof WORDS],
+      expect(WORDS[key as keyof typeof WORDS].map((m) => m.text)).toEqual(
+        render({ en: EN }, "en", id).text.split("\n"),
       );
     // specs/284: what replaced "I can't read replies yet.", a message a line.
     expect(NOT_UNDERSTOOD).toEqual([

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { cancel, send } from "../src/messenger/send.js";
 import { webhook } from "../src/messenger/webhook.js";
-import { NOT_UNDERSTOOD, withApp } from "../src/messenger/words.js";
+import { NOT_UNDERSTOOD } from "../src/messenger/words.js";
+import { welcomed } from "./fixed-replies.js";
 import { incoming, linked } from "./messenger-flow.js";
 import { ask, type Harness, harness, T0 } from "./messenger-support.js";
 
@@ -130,13 +131,7 @@ describe("15. anything else is kept, and answered once", () => {
       event: { kind: "text", text: "hello?" },
     });
     await webhook(incoming(u), h.deps);
-    expect(h.channel.deliveries).toEqual([
-      {
-        chat: "who",
-        message: withApp("welcome"),
-        edits: undefined,
-      },
-    ]);
+    expect(h.channel.deliveries).toEqual(welcomed("who"));
     expect(await h.store.find("fake", "who")).toBeNull();
   });
 });

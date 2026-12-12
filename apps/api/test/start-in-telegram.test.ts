@@ -3,7 +3,7 @@ import { createHousehold } from "../src/household/routes.js";
 import { push } from "../src/household/sync.js";
 import { CHANGE } from "../src/household/tomorrow-plan.js";
 import { webhook } from "../src/messenger/webhook.js";
-import { WORDS } from "../src/messenger/words.js";
+import { REPLIES, said, welcomed } from "./fixed-replies.js";
 import { as, home, joined, MAYUR, signedInAs } from "./household-flow.js";
 import { record } from "./household-support.js";
 import { incoming } from "./messenger-flow.js";
@@ -15,8 +15,6 @@ import { withWorkflows } from "./tomorrow-support.js";
 // connected; and a household started by a planner on Telegram gets the
 // bot's "set up", once.
 
-const WELCOME =
-  "Hello! I'm here so nobody has to ask \"what's for dinner?\" again. Setting up takes a minute.";
 // One sentence a message (specs/270).
 const SET_UP = [
   "Your kitchen is ready.",
@@ -54,12 +52,8 @@ describe("1. start with no code", () => {
   test("someone the API has never seen gets one button that opens the setup page", async () => {
     const h = harness();
     await start(h, "99", { id: "99", name: "Asha" });
-    expect(to(h, "99")).toEqual([
-      {
-        text: WELCOME,
-        buttons: [{ label: "Set up your kitchen", app: CHANGE }],
-      },
-    ]);
+    // specs/276: two sentences, the button under the second.
+    expect(h.channel.deliveries).toEqual(welcomed("99"));
     expect(h.auth.accounts.size).toBe(0);
     expect(h.households.rows.size).toBe(0);
   });
@@ -77,7 +71,7 @@ describe("3. start again", () => {
       },
     ]);
     await start(h, "42", MAYUR, "ZZZZ2222");
-    expect(to(h, "42").at(-1)?.text).toBe(WORDS.badCode);
+    expect(h.channel.deliveries.slice(-2)).toEqual(said("42", REPLIES.badCode));
   });
 
   test("the household's cook gets the connected text again", async () => {
@@ -86,7 +80,7 @@ describe("3. start again", () => {
     await joined(h, session, "cook", "c-cook", { id: "55", name: "Sunita" });
     h.channel.deliveries.length = 0;
     await start(h, "c-cook", { id: "55", name: "Sunita" });
-    expect(to(h, "c-cook").map((s) => s.text)).toEqual([WORDS.connected]);
+    expect(h.channel.deliveries).toEqual(said("c-cook", REPLIES.connected));
   });
 });
 

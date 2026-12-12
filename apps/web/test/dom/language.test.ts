@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { openPage } from "../helpers/page.js";
+import { firstDrawing, openPage } from "../helpers/page.js";
 
 // specs/65-onboarding.md, criterion 2: English to start; Hindi, Marathi and
 // Arabic are coming soon, and reviewers see them with ?preview-language=.
@@ -33,5 +33,22 @@ describe("language switch", () => {
   test("an unknown saved language falls back to English", () => {
     const page = openPage({ storage: { "cookto.day:language": "xx" } });
     expect(page.doc.documentElement.lang).toBe("en");
+  });
+});
+
+// specs/298-no-stale-date.md, criterion 1: the build draws the app into
+// index.html, and that drawing must not carry the day it was built. Here, not
+// in a file of its own: the page helper builds the site once per test run.
+
+const DAYS = /Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday/;
+const MONTHS =
+  /January|February|March|April|May|June|July|August|September|October|November|December/;
+
+describe("the page before its script runs", () => {
+  test("the built page carries no date", () => {
+    const app = firstDrawing();
+    expect(app).toContain("cookto.day");
+    expect(app).not.toMatch(DAYS);
+    expect(app).not.toMatch(MONTHS);
   });
 });

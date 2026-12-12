@@ -50,7 +50,7 @@ test.describe("Onboarding", () => {
     await start.tick("North Indian");
     await start.next();
     await start.next();
-    await start.button("Go to my kitchen").click();
+    await start.button("Let's see what's cooking").click();
     await expect(start.household()).toHaveText("1 person · 2 meals a day");
 
     await page.reload();

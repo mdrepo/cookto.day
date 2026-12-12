@@ -9,7 +9,7 @@ import {
 } from "../src/household/routes.js";
 import { pull, push } from "../src/household/sync.js";
 import { webhook } from "../src/messenger/webhook.js";
-import { WORDS } from "../src/messenger/words.js";
+import { REPLIES, said } from "./fixed-replies.js";
 import {
   as,
   home,
@@ -48,10 +48,9 @@ describe("13. invites, by role", () => {
     });
     await webhook(incoming(u), h.deps);
     await h.settle();
-    expect(h.channel.deliveries.at(-1)).toMatchObject({
-      chat: "chat-7",
-      message: { kind: "text", text: WORDS.connected },
-    });
+    expect(h.channel.deliveries.slice(-4)).toEqual(
+      said("chat-7", REPLIES.connected),
+    );
     const { members } = await view(h, session);
     expect(members.at(-1)).toMatchObject({
       role: "cook",
@@ -64,10 +63,7 @@ describe("13. invites, by role", () => {
   test("a planner: Start from user 7 makes or finds the account, joins, and the bot says you're in", async () => {
     const { session, id } = await home(h);
     await joined(h, session, "plan", "c-7", PRIYA);
-    expect(h.channel.deliveries.at(-1)).toMatchObject({
-      chat: "c-7",
-      message: { kind: "text", text: WORDS.joined },
-    });
+    expect(h.channel.deliveries.slice(-2)).toEqual(said("c-7", REPLIES.joined));
     const { members } = await view(h, session);
     expect(members.map((m) => [m.role, m.name])).toEqual([
       ["plan", "Mayur"],
@@ -89,10 +85,9 @@ describe("13. invites, by role", () => {
     });
     await webhook(incoming(again), h.deps);
     await h.settle();
-    expect(h.channel.deliveries.at(-1)).toMatchObject({
-      chat: "chat-8",
-      message: { kind: "text", text: WORDS.badCode },
-    });
+    expect(h.channel.deliveries.slice(-2)).toEqual(
+      said("chat-8", REPLIES.badCode),
+    );
     expect(h.households.members.filter((m) => m.role === "cook")).toHaveLength(
       1,
     );
@@ -110,10 +105,9 @@ describe("13. invites, by role", () => {
     });
     await webhook(incoming(old), h.deps);
     await h.settle();
-    expect(h.channel.deliveries.at(-1)?.message).toEqual({
-      kind: "text",
-      text: WORDS.badCode,
-    });
+    expect(h.channel.deliveries.slice(-2)).toEqual(
+      said("chat-9", REPLIES.badCode),
+    );
   });
 
   test("inviting needs a household; the role must be plan or cook", async () => {
@@ -156,13 +150,7 @@ describe("15. removing and deleting", () => {
       h.deps,
     );
     expect(gone.status).toBe(204);
-    expect(h.channel.deliveries).toEqual([
-      {
-        chat: "chat-7",
-        message: { kind: "text", text: WORDS.removed },
-        edits: undefined,
-      },
-    ]);
+    expect(h.channel.deliveries).toEqual(said("chat-7", REPLIES.removed));
     expect(await h.store.find("fake", "chat-7")).toBeNull();
     expect((await view(h, session)).members.map((m) => m.role)).toEqual([
       "plan",

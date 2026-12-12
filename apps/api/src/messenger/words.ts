@@ -1,12 +1,23 @@
 import type { Message } from "@cookto/messenger";
 import { EN, render } from "@cookto/templates";
 import { CHANGE } from "../household/tomorrow-plan.js";
+import type { MessengerDeps } from "./deps.js";
 
 // What the bot says (spec #207), from its templates now (ADR 0034, specs/234),
 // word for word, in English until a native speaker reviews other words (ADR
-// 0012, 0031). The plan's own text comes from the app.
+// 0012, 0031). The plan's own text comes from the app. A template's lines are
+// a message each, and only the first makes a sound (specs/270, 276).
 
-const say = (id: string) => render({ en: EN }, "en", id).text;
+type Text = Extract<Message, { kind: "text" }>;
+
+const linesOf = (text: string): Text[] =>
+  text.split("\n").map((line, i) => ({
+    kind: "text",
+    text: line,
+    ...(i > 0 && { silent: true }),
+  }));
+
+const say = (id: string) => linesOf(render({ en: EN }, "en", id).text);
 
 export const WORDS = {
   connected: say("connected"),
@@ -18,17 +29,33 @@ export const WORDS = {
 } as const;
 
 /** A message no question took (specs/284): one sentence a message. */
-export const NOT_UNDERSTOOD = say("not_understood").split("\n");
+export const NOT_UNDERSTOOD = say("not_understood").map((m) => m.text);
 
 /**
  * A reply whose one button opens the app inside the chat, signing in there
- * (specs/260): "Set up your kitchen", or "Open cookto.day" again.
+ * (specs/260): "Set up your kitchen", or "Open cookto.day" again. The button
+ * is under its last sentence.
  */
-export function withApp(id: "welcome" | "welcome_back"): Message {
+export function withApp(id: "welcome" | "welcome_back"): Message[] {
   const r = render({ en: EN }, "en", id, { page: CHANGE });
-  return {
-    kind: "buttons",
-    text: r.text,
-    buttons: [r.buttons.map((b) => ({ label: b.label, app: CHANGE }))],
-  };
+  const buttons = [r.buttons.map((b) => ({ label: b.label, app: CHANGE }))];
+  return linesOf(r.text).map((m, i, all) =>
+    i === all.length - 1 ? { ...m, kind: "buttons", buttons } : m,
+  );
+}
+
+/**
+ * Says it to a chat with no conversation: sent in order, not recorded. One
+ * that doesn't arrive ends it, as the rest would make no sense alone.
+ */
+export async function tell(
+  d: MessengerDeps,
+  chat: string,
+  messages: Message[],
+): Promise<void> {
+  try {
+    for (const m of messages) await d.messenger.channel.deliver(chat, m);
+  } catch {
+    // Nobody to tell: they blocked the bot, or the channel is down.
+  }
 }

@@ -23,6 +23,11 @@ const texts = (s: { text: string }[]) => s.map((x) => x.text);
 const labels = (s: { buttons: { label: string }[] } | undefined) =>
   (s?.buttons ?? []).map((b) => b.label);
 const command = (name: string) => ({ kind: "command", name }) as Event;
+/** The list's button opens the list, not Today (specs/276). */
+const OPEN_THE_LIST = {
+  label: "Open the list",
+  app: "https://cookto.day/?from=telegram&to=list",
+};
 const KITCHEN = {
   kitchen: {
     cuisines: ["north-indian", "our-kitchen"],
@@ -195,7 +200,14 @@ describe("14. /today, /list and /ranout", () => {
     await e.say(PLANNER_CHAT, command("list"));
     const said = e.to(PLANNER_CHAT);
     expect(texts(said)).toEqual(["To buy: milk, besan."]);
-    expect(labels(said.at(-1))).toEqual(["Open the list"]);
+    expect(said.at(-1)?.buttons).toEqual([OPEN_THE_LIST]);
+  });
+
+  test("/list with nothing to buy: the same link to the list", async () => {
+    const e = await evening({ cook: SUNITA, settings: KITCHEN });
+    e.at("18:00");
+    await e.say(PLANNER_CHAT, command("list"));
+    expect(e.to(PLANNER_CHAT).at(-1)?.buttons).toEqual([OPEN_THE_LIST]);
   });
 
   test("/ranout from the cook: on the list, and the planner hears it", async () => {

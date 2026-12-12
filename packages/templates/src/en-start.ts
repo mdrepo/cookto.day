@@ -7,7 +7,7 @@ import type { Catalogue } from "./template.js";
 export const START: Catalogue = {
   welcome: {
     kind: "buttons",
-    body: "Hello! I'm here so nobody has to ask \"what's for dinner?\" again. Setting up takes a minute.",
+    body: "Hello! I'm here so nobody has to ask \"what's for dinner?\" again.\nSetting up takes a minute.",
     buttons: { setup: "Set up your kitchen" },
     links: { setup: "page" },
   },

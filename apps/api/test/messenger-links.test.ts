@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { linkStatus, makeLink, unlink } from "../src/messenger/links.js";
 import { send } from "../src/messenger/send.js";
 import { webhook } from "../src/messenger/webhook.js";
-import { NOT_UNDERSTOOD, WORDS } from "../src/messenger/words.js";
+import { NOT_UNDERSTOOD } from "../src/messenger/words.js";
+import { REPLIES, said } from "./fixed-replies.js";
 import { incoming, linked } from "./messenger-flow.js";
 import { ask, type Harness, harness, T0 } from "./messenger-support.js";
 
@@ -70,11 +71,12 @@ describe("10. the cook connects, once", () => {
     await h.settle();
     const c = await h.store.find("fake", "chat-1");
     expect(c).toMatchObject({ owner: { kind: "link" } });
-    expect(h.channel.deliveries.map((d) => d.message)).toEqual([
-      { kind: "text", text: WORDS.connected },
-    ]);
+    // specs/276: four sentences, a message each, and one sound.
+    expect(h.channel.deliveries).toEqual(said("chat-1", REPLIES.connected));
     const rows = await h.store.messages(c?.id ?? "");
-    expect(rows.map((m) => [m.direction, m.status])).toEqual([["out", "sent"]]);
+    expect(rows.map((m) => [m.direction, m.status])).toEqual(
+      REPLIES.connected.map(() => ["out", "sent"]),
+    );
     expect(await (await status(made.code, made.token)).json()).toEqual({
       state: "connected",
     });
@@ -89,13 +91,7 @@ describe("10. the cook connects, once", () => {
     });
     await webhook(incoming(u), h.deps);
     await h.settle();
-    expect(h.channel.deliveries).toEqual([
-      {
-        chat: "chat-9",
-        message: { kind: "text", text: WORDS.badCode },
-        edits: undefined,
-      },
-    ]);
+    expect(h.channel.deliveries).toEqual(said("chat-9", REPLIES.badCode));
     expect(await h.store.find("fake", "chat-9")).toBeNull();
     expect(h.logged.at(-1)).toMatchObject({
       route: "messenger/telegram",
@@ -163,10 +159,9 @@ describe("14. stop", () => {
     });
     await webhook(incoming(u), h.deps);
     await h.settle();
-    expect(h.channel.deliveries.at(-1)?.message).toEqual({
-      kind: "text",
-      text: WORDS.stopped,
-    });
+    expect(h.channel.deliveries.slice(-2)).toEqual(
+      said("chat-1", REPLIES.stopped),
+    );
     expect(await h.store.find("fake", "chat-1")).toBeNull();
     const again = await send(
       ask("POST", "/api/messenger/send", { text: "again" }, made.token),

@@ -8,7 +8,7 @@ import {
 } from "../receipts/chat.js";
 import { runId, startRun } from "../workflows/tomorrow.js";
 import type { MessengerDeps } from "./deps.js";
-import { withApp } from "./words.js";
+import { tell, withApp } from "./words.js";
 
 // A photo no question was waiting for is a receipt (specs/277): asked once
 // per member before it goes to Google, then read. A file gets "photos only,
@@ -36,9 +36,7 @@ async function answered(d: MessengerDeps, got: Received, who: Who) {
     d.after(d.messenger.drain());
     return "receipt-off";
   }
-  await d.messenger.channel
-    .deliver(got.chat, withApp("welcome"))
-    .catch(() => undefined);
+  await tell(d, got.chat, withApp("welcome"));
   return "receipt-stranger";
 }
 

@@ -9,7 +9,7 @@ import {
 } from "../messenger/deps.js";
 import { setMenus } from "../messenger/menus.js";
 import type { MessengerRoute } from "../messenger/routes.js";
-import { WORDS } from "../messenger/words.js";
+import { tell, WORDS } from "../messenger/words.js";
 import { addressKey } from "../usage/address.js";
 import { setUp } from "../workflows/start.js";
 import { readRecords } from "./sync.js";
@@ -97,9 +97,7 @@ export async function removeMember(
   const removed = await d.households.removeMember(who.account, id);
   if (!removed.ok) return problem(404, "not-found");
   if (removed.chat !== null && member.kind === "telegram")
-    await d.messenger.channel
-      .deliver(removed.chat, { kind: "text", text: WORDS.removed })
-      .catch(() => undefined);
+    await tell(d, removed.chat, WORDS.removed);
   return new Response(null, { status: 204 });
 }
 

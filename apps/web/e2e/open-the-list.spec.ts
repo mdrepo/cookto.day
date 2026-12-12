@@ -34,6 +34,8 @@ test.describe("Open the list, from Telegram", () => {
     s.put("shopping", {
       id: "s-paneer",
       version: 1,
+      updatedAt: "2026-10-19T12:00:00.000Z",
+      deletedAt: null,
       ingredient: "Q1139546",
       addedAt: "2026-10-19T12:00:00.000Z",
       place: 0,

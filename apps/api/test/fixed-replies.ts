@@ -1,3 +1,5 @@
+import type { Delivery } from "@cookto/messenger";
+
 // The bot's fixed replies as people get them (specs/276): one sentence a
 // message, in order, and only the first makes a sound.
 
@@ -25,16 +27,18 @@ export const REPLIES = {
 const quiet = (i: number) => (i > 0 ? { silent: true } : {});
 
 /** What the channel delivers to `chat` for a reply's sentences. */
-export const said = (chat: string, sentences: string[]) =>
+export const said = (chat: string, sentences: string[]): Delivery[] =>
   sentences.map((text, i) => ({
     chat,
     message: { kind: "text", text, ...quiet(i) },
+    edits: undefined,
   }));
 
 /** The welcome: its button sits under its last sentence. */
-export const welcomed = (chat: string) =>
+export const welcomed = (chat: string): Delivery[] =>
   REPLIES.welcome.map((text, i, all) => ({
     chat,
+    edits: undefined,
     message:
       i === all.length - 1
         ? {

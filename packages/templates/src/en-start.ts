@@ -7,18 +7,18 @@ import type { Catalogue } from "./template.js";
 export const START: Catalogue = {
   welcome: {
     kind: "buttons",
-    body: "Hello! I help your family plan its meals, and send them to your cook. Setting up takes a minute.",
+    body: "Hello! I'm here so nobody has to ask \"what's for dinner?\" again. Setting up takes a minute.",
     buttons: { setup: "Set up your kitchen" },
     links: { setup: "page" },
   },
   welcome_back: {
     kind: "buttons",
-    body: "You're set up.",
+    body: "Welcome back, your kitchen's just where you left it.",
     buttons: { open: "Open cookto.day" },
     links: { open: "page" },
   },
   set_up: {
     kind: "text",
-    body: "Your kitchen is set up.\nEach night at 10 I'll send you tomorrow's plan to check.",
+    body: "Your kitchen is ready.\nEvery night at 10, I'll bring you tomorrow's menu to check.",
   },
 };

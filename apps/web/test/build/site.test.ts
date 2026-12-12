@@ -26,7 +26,7 @@ const page = () => {
 describe("the built site", () => {
   test("the page is readable before its script runs, rendered from the app itself", () => {
     const html = page();
-    expect(html).toContain("Your kitchen is empty");
+    expect(html).toContain("Your fridge is feeling a little lonely");
     // The tab bar too, as the app draws it: More, where Settings and the
     // packs are (specs/175).
     expect(html).toContain(">More<");

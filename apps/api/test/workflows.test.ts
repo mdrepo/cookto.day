@@ -7,7 +7,7 @@ import { button, engine } from "./workflow-support.js";
 // changes nothing and hears "That's done already"; the router's order; due
 // runs and the floor; expiry; and the two switches.
 
-const DONE = "That's done already.";
+const DONE = "Already done, you're one step ahead of me.";
 // specs/284: a message no question took gets a way forward.
 const CANT = ["I didn't catch that.", "Type / to see what I can do."];
 const later = (minutes: number) =>

@@ -84,8 +84,8 @@ export const COMMANDS: Catalogue = {
     links: { app: "page" },
   },
   cmd_sent_at: { kind: "text", body: "Sent to {cook} at {time}." },
-  cmd_seen: { kind: "text", body: "She's seen it ✓" },
-  cmd_not_seen: { kind: "text", body: "She hasn't seen it yet." },
+  cmd_seen: { kind: "text", body: "{Cook} has seen it ✓" },
+  cmd_not_seen: { kind: "text", body: "{Cook} hasn't seen it yet." },
   cmd_comes_at_ten: { kind: "text", body: "Tomorrow's plan comes at 10 pm." },
   today_hello: { kind: "text", body: "Here's today, {day}." },
   today_made: { kind: "text", body: "Made ✓" },
@@ -103,7 +103,7 @@ export const COMMANDS: Catalogue = {
   },
   off_done: {
     kind: "text",
-    body: "Got it.\n{Cook} is off on {day}.\nI've told her.",
+    body: "Got it.\n{Cook} is off on {day}.\nI've let {cook} know.",
   },
   off_done_self: { kind: "text", body: "Got it.\nNo cooking on {day}." },
   cook_off_day: {
@@ -118,7 +118,7 @@ export const COMMANDS: Catalogue = {
   },
   list_empty: {
     kind: "buttons",
-    body: "Nothing to buy.",
+    body: "Nothing to buy. The fridge is winning.",
     buttons: { open: "Open the list" },
     links: { open: "page" },
   },
@@ -128,7 +128,7 @@ export const COMMANDS: Catalogue = {
   },
   cmd_unknown: {
     kind: "text",
-    body: "I don't know that one.\nType / to see what I can do.",
+    body: "That one's new to me.\nType / to see everything I can do.",
   },
   cmd_switched_off: { kind: "text", body: "I'm switched off for now." },
 };

@@ -35,7 +35,9 @@ test.describe("What you cook", () => {
       await expect(start.cuisine(name)).toHaveText(`${name} · Coming soon`);
       await expect(start.cuisine(name)).toBeDisabled();
     }
-    await expect(page.getByText("Choose at least one.")).toBeVisible();
+    await expect(
+      page.getByText("Pick at least one, so we have something to suggest."),
+    ).toBeVisible();
     await expect(start.button("Next")).toBeDisabled();
   });
 
@@ -56,11 +58,13 @@ test.describe("What you cook", () => {
     await expect(start.title()).toHaveText("Who cooks?");
     await expect(start.step()).toHaveText("Step 4 of 4");
     await start.next();
-    await start.button("Go to my kitchen").click();
+    await start.button("Let's see what's cooking").click();
 
     const k = new Cooking(page);
     await expect(k.title()).toHaveText("cookto.day");
-    await expect(page.getByText("Your kitchen is empty")).toHaveCount(0);
+    await expect(
+      page.getByText("Your fridge is feeling a little lonely"),
+    ).toHaveCount(0);
     await k.press("Choose what you cook");
     await expect(k.card("North Indian")).toContainText("Loaded");
     await expect(k.card("Maharashtrian")).not.toContainText("Loaded");
@@ -84,7 +88,9 @@ test.describe("What you cook", () => {
     const start = await whatYouCook(page);
     await start.button("Skip for now").click();
     await expect(start.household()).toHaveText("1 person · 2 meals a day");
-    await expect(start.emptyKitchen()).toContainText("Your kitchen is empty");
+    await expect(start.emptyKitchen()).toContainText(
+      "Your fridge is feeling a little lonely",
+    );
   });
 
   test("inside Telegram", async ({ page }) => {
@@ -93,7 +99,7 @@ test.describe("What you cook", () => {
     await fakeTelegramProof(page, s, "Asha");
     await page.goto(fromTelegram("good"));
     const start = new Onboarding(page);
-    await expect(start.title()).toHaveText("Where do you live?", {
+    await expect(start.title()).toHaveText("First, where's your kitchen?", {
       timeout: 10_000,
     });
     await start.next();
@@ -101,7 +107,7 @@ test.describe("What you cook", () => {
     await start.tick("North Indian");
     await start.next();
     await start.next();
-    await start.button("Go to my kitchen").click();
+    await start.button("Let's see what's cooking").click();
     await expect(start.household()).toHaveText("1 person · 2 meals a day", {
       timeout: 10_000,
     });

@@ -96,8 +96,8 @@ test.describe("Who cooks", () => {
     await expect(page.getByRole("radio", { name: "I cook" })).toBeChecked();
     await page.getByRole("radio", { name: "Someone else cooks" }).click();
     await start.next();
-    await expect(start.title()).toHaveText("All set");
-    await start.button("Go to my kitchen").click();
+    await expect(start.title()).toHaveText("Your kitchen is ready");
+    await start.button("Let's see what's cooking").click();
     const k = new Cooking(page);
     await k.settings();
     await expect(

@@ -240,12 +240,12 @@ export class Cooking {
   /** Every dish in My dishes: ready ones first, then the rest (#97). */
   dishes(): Locator {
     return this.page
-      .getByRole("list", { name: /^(You can cook now|Need a few things)$/ })
+      .getByRole("list", { name: /^(Ready to cook|Just a few things short)$/ })
       .getByRole("listitem");
   }
 
   /** One of Dishes' two lists' rows, in order (#97). */
-  dishGroup(name: "You can cook now" | "Need a few things"): Locator {
+  dishGroup(name: "Ready to cook" | "Just a few things short"): Locator {
     return this.page.getByRole("list", { name }).getByRole("listitem");
   }
 

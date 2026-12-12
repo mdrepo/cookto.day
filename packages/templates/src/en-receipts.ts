@@ -8,7 +8,10 @@ const LINE = "Add {name} as it is?";
 
 export const RECEIPTS: Catalogue = {
   menu_receipt: { kind: "text", body: "Add a receipt" },
-  receipt_send: { kind: "text", body: "Send me a photo of the bill." },
+  receipt_send: {
+    kind: "text",
+    body: "Send me a photo of the bill.\nCrumpled is fine.",
+  },
   receipt_ask: {
     kind: "buttons",
     body: "Before I read it: the photo goes to Google's Gemini to be read.\nGoogle keeps it a short while only to check for abuse, and never trains on it.\ncookto.day keeps only the items.",
@@ -44,7 +47,7 @@ export const RECEIPTS: Catalogue = {
   },
   receipt_unlisted: { kind: "text", body: "{Foods} is off the list." },
   receipt_unlisted_many: { kind: "text", body: "{Foods} are off the list." },
-  receipt_undone: { kind: "text", body: "Taken back." },
+  receipt_undone: { kind: "text", body: "Undone, as if it never happened." },
   receipt_line: {
     kind: "buttons",
     body: LINE,

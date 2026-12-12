@@ -40,7 +40,7 @@ const wordsOf =
   (id: string, slots = {}) =>
     render(a.w.templates, "en", id, slots).text;
 
-/** The plan, when it went to the cook, and whether she saw it. */
+/** The plan, when it went to the cook, and whether the cook saw it. */
 async function howItWent(a: Asked, day: string, sent: RunRow) {
   const word = wordsOf(a);
   const t = await tomorrowOf(a.d.households, a.w.templates, a.household, day);
@@ -54,7 +54,12 @@ async function howItWent(a: Asked, day: string, sent: RunRow) {
       }),
     );
   if (sent.workflow === "to_cook")
-    lines.push(word(sent.status === "done" ? "cmd_seen" : "cmd_not_seen"));
+    lines.push(
+      word(
+        sent.status === "done" ? "cmd_seen" : "cmd_not_seen",
+        cookWords(a.k, a.w.templates),
+      ),
+    );
   await a.answer("cmd_said", { lines: lines.join("\n") });
   return "how-it-went";
 }

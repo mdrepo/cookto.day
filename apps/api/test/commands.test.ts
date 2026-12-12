@@ -100,7 +100,7 @@ describe("11. /tomorrow", () => {
       "Lunch for 2: Dal tadka.",
       "Dinner for 2: Palak paneer.",
       "Sent to Sunita at 10:04 pm.",
-      "She's seen it ✓",
+      "Sunita has seen it ✓",
     ]);
   });
 
@@ -133,7 +133,7 @@ describe("13. /off", () => {
     expect(texts(e.to(PLANNER_CHAT))).toEqual([
       "Got it.",
       "Sunita is off on Friday.",
-      "I've told her.",
+      "I've let Sunita know.",
     ]);
   });
 });
@@ -238,8 +238,8 @@ describe("15. strangers, unknown commands and the switch", () => {
     const e = await evening({ cook: SUNITA });
     await e.say(PLANNER_CHAT, command("hello"));
     expect(texts(e.to(PLANNER_CHAT))).toEqual([
-      "I don't know that one.",
-      "Type / to see what I can do.",
+      "That one's new to me.",
+      "Type / to see everything I can do.",
     ]);
   });
 

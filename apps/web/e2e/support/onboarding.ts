@@ -20,6 +20,11 @@ export class Onboarding {
     return this.page.getByRole("heading", { level: 1 });
   }
 
+  /** All a step says: its line under the title sits in the header, outside main. */
+  screen(): Locator {
+    return this.page.locator("body");
+  }
+
   step(): Locator {
     return this.page.getByText(/^Step \d of \d$/);
   }

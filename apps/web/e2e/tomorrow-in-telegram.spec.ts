@@ -61,11 +61,15 @@ test.describe("Tomorrow in Telegram", () => {
     const api = await fakeApi(page);
     const k = await evening(page);
     const tm = tomorrow(page);
-    await expect(tm).toContainText("We'll ask you at 10 pm.");
+    await expect(tm).toContainText(
+      "We'll check tomorrow's menu with you at 10 pm.",
+    );
     await expect(tm).not.toContainText("Goes to the cook at 9 pm");
     // Nothing waits on the server for 9 pm any more.
     await swapDinner(k, page);
-    await expect(tm).toContainText("We'll ask you at 10 pm.");
+    await expect(tm).toContainText(
+      "We'll check tomorrow's menu with you at 10 pm.",
+    );
     expect(api.sends.filter((s) => s.at !== undefined)).toEqual([]);
     // "Looks good" in the app still sends at once.
     await tm.getByRole("button", { name: "Looks good" }).click();

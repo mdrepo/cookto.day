@@ -11,7 +11,7 @@ The rules for how every screen looks, for whoever builds UI here, people and age
 - **Phone first, one hand.** One column, at most `40rem` wide, centred (`64rem` on a wide screen, the same on every page: `Screen` decides it, pages can't). Tap targets at least 44px high. People use it standing at the fridge.
 - **Fast and private.** System fonts only, no icon fonts, no images from other sites. Icons are Lucide's, through `Icon` ([ADR 0020](docs/adr/0020-icons-lucide.md)), never emoji. The page has a size budget (`apps/web/test/budget/page-size.test.ts`).
 - **Every language, both directions.** Every screen works in English, Hindi, Marathi and Arabic, left to right and right to left. Use logical properties, never `left`/`right`.
-- **Plain words.** Say what happened and what to do next ("We couldn't read this bill. Try the PDF from the app's order page."). Sentence case. No error codes.
+- **Warm, plain words** ([specs/285](specs/285-warm-voice.md)). A cheerful helper who has done the thinking: pleased to have sorted dinner, never pleased with itself. One light touch per message at most, at its end, where things went well (a welcome, setup, an empty list, a day off): "Nothing to buy. The fridge is winning." Errors, limits and privacy lines stay plain and kind: say what happened and what to do next ("We couldn't read this bill. Try the PDF from the app's order page."). The cook gets the plainest words, and is called by name, never "she" or "her". Food, family and home are the jokes; never diets, bodies or who does the work. No emoji; one "!" in a greeting at most. Sentence case. No error codes.
 - **Both themes.** Every screen works in light and dark. Using the variables does that for you.
 
 ## 2. Tokens

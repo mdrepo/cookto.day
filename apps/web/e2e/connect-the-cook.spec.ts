@@ -38,7 +38,9 @@ test.describe("Connect the cook", () => {
         .getByRole("dialog")
         .getByRole("img", { name: "QR code of the link" }),
     ).toBeVisible();
-    await expect(page.getByText("Waiting for the cook")).toBeVisible();
+    await expect(
+      page.getByText("Waiting for the cook to say hello"),
+    ).toBeVisible();
     await k.press("Send the link");
     expect(await shared(page)).toEqual([
       "https://t.me/cookto_day_bot?start=KM7Q4HTX",
@@ -96,7 +98,7 @@ test.describe("Connect the cook", () => {
     const tm = tomorrow(page);
     await tm.getByRole("button", { name: "Looks good" }).click();
     await expect(tm).toContainText("Tomorrow's sorted");
-    await expect(tm).toContainText("Couldn't send. Try again.");
+    await expect(tm).toContainText("That didn't send. Give it another go.");
     api.down = false;
     await tm.getByRole("button", { name: "Send again" }).click();
     await expect(tm).toContainText("Sent to the cook");

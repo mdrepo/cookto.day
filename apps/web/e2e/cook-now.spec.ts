@@ -3,7 +3,7 @@ import { Cooking } from "./support/cooking.js";
 
 // specs/97-cook-now.md: dishes you can cook now come first.
 
-/** "Needs 3 things" as 3, "Has everything" as 0. */
+/** "Needs 3 things" as 3, "You have everything" as 0. */
 const needs = (text: string) => Number(/Needs (\d+)/.exec(text)?.[1] ?? 0);
 const names = (texts: string[]) =>
   texts.map(
@@ -31,15 +31,15 @@ test.describe("Cook now", () => {
       .click();
     await expect(k.title()).toHaveText("My dishes");
 
-    const ready = await k.dishGroup("You can cook now").allTextContents();
+    const ready = await k.dishGroup("Ready to cook").allTextContents();
     expect(ready.length).toBeGreaterThan(0);
-    for (const row of ready) expect(row).toContain("Has everything");
+    for (const row of ready) expect(row).toContain("You have everything");
     // The reviewed recipes (#149): both take ginger, and nothing else fresh.
     expect(names(ready)).toContain("Aloo paratha");
     expect(names(ready)).toContain("Aloo tikki");
     expect(names(ready)).toEqual([...names(ready)].sort());
 
-    const rest = await k.dishGroup("Need a few things").allTextContents();
+    const rest = await k.dishGroup("Just a few things short").allTextContents();
     expect(ready.length + rest.length).toBe(28);
     const counts = rest.map(needs);
     for (const [i, n] of counts.entries()) {
@@ -71,6 +71,6 @@ test.describe("Cook now", () => {
     expect(shown).toBe(2); // aloo paratha and aloo tikki (#149)
     await cookNow.click();
     await expect(k.title()).toHaveText("My dishes");
-    await expect(k.dishGroup("You can cook now")).toHaveCount(shown);
+    await expect(k.dishGroup("Ready to cook")).toHaveCount(shown);
   });
 });

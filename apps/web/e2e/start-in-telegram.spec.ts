@@ -10,7 +10,7 @@ import {
 // specs/260-start-in-telegram.md, criteria 5, 6 and 8: "Set up your
 // kitchen" opens the app inside Telegram for someone with no household. The
 // page signs in with Telegram's proof, asks the app's own setup questions,
-// and "Go to my kitchen" starts the household. Criterion 7 (a household
+// and "Let's see what's cooking" starts the household. Criterion 7 (a household
 // already: Today) is specs/241's "Tomorrow, opened from Telegram". The API
 // faked in the page (ADR 0025).
 
@@ -32,7 +32,7 @@ const startedWith = (s: ReturnType<typeof householdServer>) =>
 test.describe("Start in Telegram", () => {
   test("setup inside Telegram", async ({ page }) => {
     const { s, start } = await openedByAsha(page);
-    await expect(start.title()).toHaveText("Where do you live?", {
+    await expect(start.title()).toHaveText("First, where's your kitchen?", {
       timeout: 10_000,
     });
     await start.next();
@@ -42,7 +42,7 @@ test.describe("Start in Telegram", () => {
     await start.next();
     await expect(page.getByRole("radio", { name: "I cook" })).toBeChecked();
     await start.next();
-    await start.button("Go to my kitchen").click();
+    await start.button("Let's see what's cooking").click();
     await expect(start.household()).toHaveText("2 people · 2 meals a day", {
       timeout: 10_000,
     });
@@ -56,7 +56,7 @@ test.describe("Start in Telegram", () => {
   test("invite the cook from setup", async ({ page }) => {
     const posted = await telegramWindow(page);
     const { s, start } = await openedByAsha(page);
-    await expect(start.title()).toHaveText("Where do you live?", {
+    await expect(start.title()).toHaveText("First, where's your kitchen?", {
       timeout: 10_000,
     });
     await start.next();
@@ -65,7 +65,7 @@ test.describe("Start in Telegram", () => {
     await start.next();
     await page.getByRole("radio", { name: "Someone else cooks" }).click();
     await start.next();
-    await start.button("Go to my kitchen").click();
+    await start.button("Let's see what's cooking").click();
 
     const code = page.getByRole("status", { name: "Household" });
     await expect(code).toHaveText(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/, {
@@ -86,7 +86,7 @@ test.describe("Start in Telegram", () => {
 
   test("skip for now", async ({ page }) => {
     const { s, start } = await openedByAsha(page);
-    await expect(start.title()).toHaveText("Where do you live?", {
+    await expect(start.title()).toHaveText("First, where's your kitchen?", {
       timeout: 10_000,
     });
     await start.next();

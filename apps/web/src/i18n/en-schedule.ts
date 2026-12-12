@@ -27,8 +27,9 @@ export const enSchedule = {
   getMealsHere: "Get the day's meals from me here:",
   // Setup's "What do you cook?" (specs/263).
   whatDoYouCook: "What do you cook?",
-  whatDoYouCookBody: "Tick what your family cooks. You can change it later.",
-  chooseAtLeastOne: "Choose at least one.",
+  whatDoYouCookBody:
+    "Tick what your family loves to eat. You can change your mind later.",
+  chooseAtLeastOne: "Pick at least one, so we have something to suggest.",
   // Tomorrow, after a change: the bot tells the cook (specs/270).
   cookGetsChange: "{cook} will get the change.",
 };

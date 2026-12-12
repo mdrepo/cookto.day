@@ -36,6 +36,20 @@ export interface PageOpts {
   hash?: string;
 }
 
+/** The built index page's app, as its text, before any script runs. */
+export function firstDrawing(): string {
+  const html = files.find((f) => f.endsWith("index.html"));
+  if (!html) throw new Error("The build produced no index page.");
+  const win = new HappyWindow();
+  openWindows.push(win);
+  const w = win as unknown as Window & typeof globalThis;
+  const doc = new w.DOMParser().parseFromString(
+    readFileSync(html, "utf8"),
+    "text/html",
+  );
+  return doc.getElementById("app")?.textContent ?? "";
+}
+
 /** Opens the built index page and runs its bundle. */
 export function openPage(opts: PageOpts = {}) {
   const html = files.find((f) => f.endsWith("index.html"));

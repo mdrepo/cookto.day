@@ -25,12 +25,19 @@ export function useHomeScreen() {
   return {
     ...t,
     usedUp,
-    /** Today, above the title: "Wednesday 14 October" (#84). */
-    date: new Intl.DateTimeFormat(locale, {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    }).format(now()),
+    /**
+     * Today, above the title: "Wednesday 14 October" (#84). The build's
+     * drawing has no browser and no date: it would show the day it was built
+     * (#298). A no-break space keeps the line's height, so nothing moves.
+     */
+    date:
+      typeof location === "undefined"
+        ? " "
+        : new Intl.DateTimeFormat(locale, {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          }).format(now()),
     /** "2 people · 5 meals a day", and Edit (specs/65, criterion 5). */
     household:
       data && data.people > 0

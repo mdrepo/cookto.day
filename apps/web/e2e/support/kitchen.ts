@@ -19,6 +19,11 @@ export class Kitchen {
     );
   }
 
+  /** The home page as the server sends it, before any script runs. */
+  async servedPage(): Promise<string> {
+    return (await this.page.request.get("/")).text();
+  }
+
   /** Opens Settings, where the language is chosen after setup (#84). */
   async openSettings(previewLanguage?: string): Promise<void> {
     await this.page.addInitScript(() => {

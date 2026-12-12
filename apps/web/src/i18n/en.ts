@@ -20,7 +20,7 @@ export const en = {
   privacy:
     "Your fridge and family stay in this browser. A receipt photo is sent to be read only when you choose, and isn't kept.",
   whereTitle: "Where do you live?",
-  whereBody: "We use your currency, and read the bills your shops send.",
+  whereBody: "It sets your currency.",
   comingSoon: "Coming soon",
   singapore: "Singapore",
   india: "India",

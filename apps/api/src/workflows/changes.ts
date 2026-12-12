@@ -2,6 +2,7 @@ import type { RunRow } from "@cookto/db";
 import { addDays } from "@cookto/engine";
 import { render } from "@cookto/templates";
 import { type PlanMeal, planChanges, samePlan } from "@cookto/usecases";
+import { type CookRecipe, cookRecipes } from "../household/own-dishes.js";
 import { cookWords, kitchenOf } from "../household/people.js";
 import {
   clockOf,
@@ -12,7 +13,14 @@ import {
 import { APP, tomorrowOf } from "../household/tomorrow-plan.js";
 import { iso, type MessengerDeps } from "../messenger/deps.js";
 import type { Action, WorkflowDeps } from "./deps.js";
-import { runId, say, sentRun, startRun, tellPlanners } from "./tomorrow.js";
+import {
+  runId,
+  say,
+  sendRecipes,
+  sentRun,
+  startRun,
+  tellPlanners,
+} from "./tomorrow.js";
 
 // A change after the plan went to the cook (specs/270). A phone's push that
 // changes a day already sent makes a run due two minutes later; when it's
@@ -88,6 +96,7 @@ async function sendChange(d: MessengerDeps, run: RunRow) {
   const change = { workflow: "plan_change", audience: "cooks", about };
   const seen = iso(d.now() + SEEN_MS);
   await startRun(d, run.household, id, change, seen);
+  await sendRecipes(d, run.household, id, (about.own ?? []) as CookRecipe[]);
   await d.households.reachPlanners(
     run.household,
     d.messenger.channel.name,
@@ -117,6 +126,13 @@ async function changeDue(d: MessengerDeps, run: RunRow) {
   );
   if (changes.length === 0) return;
   const k = await kitchenOf(d.households, run.household);
+  // The household's own dishes she has no recipe of yet, for this many.
+  const had = new Set(last.meals.map((m) => `${m.id}:${String(m.n)}`));
+  const fresh = meals.filter(
+    (m) =>
+      !had.has(`${m.id}:${String(m.n)}`) &&
+      changes.some((c) => c.slot === m.slot),
+  );
   const about = {
     date: day,
     n: last.n + 1,
@@ -125,7 +141,8 @@ async function changeDue(d: MessengerDeps, run: RunRow) {
       ? word("change_today")
       : word("change_tomorrow", { day: t?.day ?? "" }),
     changes: changes.map((c) => c.line).join("\n"),
-    recipes: t?.recipes ?? APP,
+    recipes: t ? t.recipes : APP,
+    own: await cookRecipes(d.households, run.household, fresh, word),
     ...cookWords(k, w.templates),
   };
   const close = today

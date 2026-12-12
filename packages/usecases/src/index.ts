@@ -29,6 +29,11 @@ export {
 } from "./kitchen.js";
 export { cookedIt, KEEP_DIFFERENT_DAYS, notCooked } from "./cooked.js";
 export { addToMyDishes, takeOutOfMyDishes } from "./my-dishes.js";
+/**
+ * A household's own dishes (specs/303), loaded only once there's one or its
+ * form is open, so a first visit doesn't carry them.
+ */
+export const loadOwnDishes = () => import("./own-dishes.js");
 export {
   chooseRole,
   didntMake,

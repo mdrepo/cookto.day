@@ -1,4 +1,4 @@
-import type { DishPhoto } from "@cookto/data";
+import { type DishPhoto, OWN_PACK } from "@cookto/data";
 import {
   MEAL_SLOTS,
   missing,
@@ -29,7 +29,7 @@ import {
   today,
 } from "../../platform.js";
 import { prepWords } from "../../prep.js";
-import { goBack, useDish } from "../../routes.js";
+import { goBack, openOwnDish, useDish } from "../../routes.js";
 import { useDishActions } from "./useDishActions.js";
 
 /** Its photo, credited, linking to its page on Commons (specs/118). */
@@ -49,7 +49,7 @@ function photoOf(photo: DishPhoto | undefined, words: string) {
  */
 function useRecipe(
   at: { pack: string; dish: string } | null,
-  dish: { prep?: readonly Prep[] } | undefined,
+  dish: { prep?: readonly Prep[]; steps?: string[] } | undefined,
   name: ReturnType<typeof namer>,
 ) {
   const { locale, t } = useWords();
@@ -60,7 +60,7 @@ function useRecipe(
       ? prepWords(name, t, locale).lines(prepFor(dish, beans), true)
       : [],
     stepsTitle: t.steps,
-    steps: useSteps(at),
+    steps: useSteps(at, dish?.steps),
     seeFullVersion: t.seeFullVersion,
   };
 }
@@ -104,14 +104,31 @@ function withAddIn(
   };
 }
 
-/** The dish's steps, once its pack's steps have loaded (specs/149). */
-function useSteps(at: { pack: string; dish: string } | null): string[] {
+/**
+ * The dish's steps, once its pack's steps have loaded (specs/149); a dish of
+ * their own has them with it (specs/303).
+ */
+function useSteps(
+  at: { pack: string; dish: string } | null,
+  own: string[] | undefined,
+): string[] {
   const { data } = useQuery(
-    { ...stepsQuery(at?.pack ?? ""), enabled: at !== null },
+    {
+      ...stepsQuery(at?.pack ?? ""),
+      enabled: at !== null && at.pack !== OWN_PACK,
+    },
     queries,
   );
-  return (at && data?.[at.dish]) ?? [];
+  return own ?? (at && data?.[at.dish]) ?? [];
 }
+
+/** A dish of their own can be changed (specs/303). */
+const editOf = (id: string, label: string) => ({
+  label,
+  run: () => {
+    openOwnDish(id);
+  },
+});
 
 /**
  * A dish's page (specs/95): what it needs, for everyone at home, split into
@@ -126,9 +143,10 @@ export function useDishScreen() {
   const amountOf = useAmountWords();
   const { skip } = useKitchenSettings();
   const { data: items = [] } = useQuery(pantryQuery, queries);
-  const dish = packs
-    .find((p) => p.id === at?.pack)
-    ?.dishes.find((d) => d.id === at?.dish);
+  const pack = packs.find((p) => p.id === at?.pack);
+  const mine = pack?.dishes.find((d) => d.id === at?.dish);
+  // One of their own they removed still opens from an old plan (specs/303).
+  const dish = mine ?? pack?.removed?.find((d) => d.id === at?.dish);
   const have = new Set(items.map((i) => i.ingredient));
   const staples = staplesToAssume(packs, items);
   const { people, addIn } = useServings(at, dish);
@@ -139,7 +157,7 @@ export function useDishScreen() {
   if (!dish) return null;
 
   const rows = (used ?? dish).ingredients.map((id, i) => {
-    const per = (used ?? dish).amounts?.[i];
+    const per = dish.measures?.[i] ?? (used ?? dish).amounts?.[i];
     return {
       key: id,
       label: name("ingredients", id),
@@ -160,6 +178,7 @@ export function useDishScreen() {
     title: name("dishes", dish.id),
     back: t.back,
     onBack: goBack,
+    edit: pack?.id === OWN_PACK && mine ? editOf(mine.id, t.edit) : null,
     youNeed: t.youNeed,
     youHave: t.youHave,
     need,

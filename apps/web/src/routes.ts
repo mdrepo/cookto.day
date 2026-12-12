@@ -23,6 +23,7 @@ export type Route =
   | "cook"
   | "telegram"
   | "receipt"
+  | "own-dish"
   | SetupRoute
   | Page;
 type SetupRoute = Exclude<Step, "cuisines"> | "what-you-cook";
@@ -55,6 +56,10 @@ const DISHES_WITH = "#/kitchen/dishes/with/";
  */
 const DISH = "#/kitchen/dish/";
 
+/** A household's own dish (specs/303): a new one, or `<id>` being changed. */
+const NEW_DISH = "#/kitchen/dishes/new";
+const EDIT_DISH = "#/kitchen/dishes/edit/";
+
 /** A pack's dishes (specs/175): `#/kitchen/pack/<pack>`. */
 const PACK = "#/kitchen/pack/";
 
@@ -84,7 +89,7 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
-const hash = () => location.hash;
+const hash = () => (typeof location === "undefined" ? "" : location.hash);
 
 export function useRoute(): Route {
   const onboarded = useStore(settings.store, (s) => s.onboarded);
@@ -99,6 +104,7 @@ export function useRoute(): Route {
   if (at === "#/settings" || at === INVITE_COOK) return "settings";
   if (at === RECEIPT) return "receipt";
   if (at.startsWith(DISH)) return "dish";
+  if (at === NEW_DISH || at.startsWith(EDIT_DISH)) return "own-dish";
   if (at.startsWith(PACK)) return "pack";
   if (at.startsWith(DISHES_WITH)) return "dishes";
   return PAGES[at] ?? "home";
@@ -202,6 +208,23 @@ export function useDishesWith(): string | null {
   return at?.startsWith(DISHES_WITH)
     ? decodeURIComponent(at.slice(DISHES_WITH.length))
     : null;
+}
+
+/** To a form for a dish of their own (specs/303): new, or `id`'s. */
+export function openOwnDish(id?: string): void {
+  location.hash = id === undefined ? NEW_DISH : `${EDIT_DISH}${id}`;
+  scrollTo(0, 0);
+}
+
+/** The household's own dish being changed, or null for a new one. */
+export function useOwnDishId(): string | null {
+  const at = useSyncExternalStore(subscribe, hash, () => null);
+  return at?.startsWith(EDIT_DISH) ? at.slice(EDIT_DISH.length) : null;
+}
+
+/** My dishes, in place of the form that led there. */
+export function backToDishes(): void {
+  location.replace("#/kitchen/dishes");
 }
 
 /** To a pack's dishes (specs/175). */

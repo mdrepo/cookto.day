@@ -2,6 +2,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import type { KeyValue } from "./kv.js";
 import { SCHEDULE_KEY, type Schedule, startSchedule } from "./schedule.js";
 import {
+  type AgreedWriter,
   type Cook,
   type CookWriter,
   readCook,
@@ -44,6 +45,8 @@ export interface Settings extends Schedule {
   onboarded: boolean;
   /** Read that a receipt photo goes to Gemini, on this phone (specs/129). */
   receiptsAgreed: boolean;
+  /** The same for "Tell us your recipe" (specs/303). */
+  recipesAgreed: boolean;
   /** The cuisines loaded, what the household doesn't make, and the sample. */
   kitchen: KitchenSettings;
 }
@@ -71,11 +74,6 @@ export interface SettingsWriter {
   knowsCountry(country: string): boolean;
   setCountry(country: string): void;
   setOnboarded(): void;
-}
-
-/** "Read it", the first time (specs/129): not asked again on this phone. */
-export interface ReceiptsAgreedWriter {
-  agreeToReceipts(): void;
 }
 
 /** The theme (specs/96), for its use case only. */
@@ -112,6 +110,7 @@ const ROLE_KEY = "cookto.day:role";
 const SORTED_KEY = "cookto.day:sorted";
 const ONBOARDED = "cookto.day:onboarded";
 const RECEIPTS_AGREED = "cookto.day:receiptsAgreed";
+const RECIPES_AGREED = "cookto.day:recipesAgreed";
 const KITCHEN = "cookto.day:kitchen";
 const SIGNED_IN_KEY = "cookto.day:signedIn";
 const MOVES = "cookto.day:moves";
@@ -211,6 +210,7 @@ function startingState(
         : options.fallbackCountry,
     onboarded: read(kv, ONBOARDED) === "yes",
     receiptsAgreed: read(kv, RECEIPTS_AGREED) === "yes",
+    recipesAgreed: read(kv, RECIPES_AGREED) === "yes",
     kitchen: readKitchen(read(kv, KITCHEN)),
     ...startSchedule(read(kv, SCHEDULE_KEY)),
   };
@@ -228,13 +228,18 @@ export function createSettings(
     WhoCooksWriter &
     CookWriter &
     SignInWriter &
-    ReceiptsAgreedWriter;
+    AgreedWriter;
 } {
   const speaks = (language: string) => options.languages.includes(language);
   const knowsCountry = (country: string) => options.countries.includes(country);
   const store = createStore<Settings>(() =>
     startingState(kv, options, speaks, knowsCountry),
   );
+  /** Something said once and kept: set up, or agreed to. */
+  const yes = (key: string, state: Partial<Settings>) => () => {
+    store.setState(state);
+    write(kv, key, "yes");
+  };
   return {
     store,
     writer: {
@@ -273,14 +278,9 @@ export function createSettings(
         store.setState({ country });
         write(kv, COUNTRY, country);
       },
-      setOnboarded() {
-        store.setState({ onboarded: true });
-        write(kv, ONBOARDED, "yes");
-      },
-      agreeToReceipts() {
-        store.setState({ receiptsAgreed: true });
-        write(kv, RECEIPTS_AGREED, "yes");
-      },
+      setOnboarded: yes(ONBOARDED, { onboarded: true }),
+      agreeToReceipts: yes(RECEIPTS_AGREED, { receiptsAgreed: true }),
+      agreeToRecipes: yes(RECIPES_AGREED, { recipesAgreed: true }),
       kitchen: () => store.getState().kitchen,
       moves: () => readMoves(read(kv, MOVES)),
       setMoves(moves) {

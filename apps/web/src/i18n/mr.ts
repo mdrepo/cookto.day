@@ -1,8 +1,10 @@
 import type { Messages } from "./en.js";
+import { mrOwnDish } from "./mr-own-dish.js";
 import { mrReceipt } from "./mr-receipt.js";
 
 export const mr: Messages = {
   ...mrReceipt,
+  ...mrOwnDish,
   languageLabel: "भाषा",
   languageSoon: "लवकरच येत आहे",
   emptyTitle: "तुमचं स्वयंपाकघर रिकामं आहे",

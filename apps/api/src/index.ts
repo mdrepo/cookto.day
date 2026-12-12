@@ -14,6 +14,8 @@ import type { MessengerDeps } from "./messenger/deps.js";
 import { postgrest } from "./messenger/postgrest.js";
 import { network } from "./network.js";
 import { gemini } from "./receipts/gemini.js";
+import { geminiRecipes } from "./recipes/gemini.js";
+import type { Recipes } from "./recipes/reader.js";
 import { route } from "./router.js";
 import type { UsageCounter } from "./usage/durable.js";
 import type { Strikes, Usage } from "./usage/usage.js";
@@ -30,6 +32,9 @@ export { UsageCounter } from "./usage/durable.js";
 interface Env {
   /** "on" turns receipt photos on (ADR 0028); anything else leaves them off. */
   RECEIPT_PHOTOS?: string;
+  /** "on" turns recipes told to the bot and the website on (ADR 0036). */
+  RECIPE_READING?: string;
+  /** The model that reads both. */
   RECEIPT_MODEL: string;
   /** Secrets, saved with apps/api/scripts/secret.sh (docs/runbooks/). */
   GEMINI_API_KEY?: string;
@@ -94,6 +99,7 @@ function messengerOf(
         leaseMs: 30_000,
       },
       receipts: receiptsOf(env),
+      recipes: recipesOf(env),
     },
     install: () => channel.installWebhook(WEBHOOK_URL),
   };
@@ -119,7 +125,7 @@ function keysOf(env: Env, ctx: ExecutionContext): () => Promise<KeysReport> {
 function usage(env: Env): Usage & Strikes {
   const counter = env.USAGE.get(env.USAGE.idFromName("everyone"));
   return {
-    take: (who) => counter.take(who),
+    take: (who, what) => counter.take(who, what),
     giveBack: (ticket) => counter.giveBack(ticket),
     strike: (ticket) => counter.strike(ticket),
   };
@@ -137,10 +143,23 @@ function receiptsOf(env: Env) {
   };
 }
 
+/** The same for recipes, with a switch of their own. */
+function recipesOf(env: Env): Recipes {
+  const key = env.GEMINI_API_KEY ?? "";
+  const on = env.RECIPE_READING === "on" && key !== "";
+  const counter = usage(env);
+  return {
+    reader: on ? geminiRecipes({ key, model: env.RECEIPT_MODEL }) : null,
+    usage: counter,
+    strikes: counter,
+  };
+}
+
 export default {
   fetch(request, env, ctx) {
     return route(request, {
       ...receiptsOf(env),
+      recipes: recipesOf(env).reader,
       auth: noSignInYet,
       log,
       now,

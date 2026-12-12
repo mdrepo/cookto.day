@@ -1,7 +1,7 @@
 // A workflow (ADR 0034): steps in TypeScript, their shape as data, so a
 // chart can be drawn from them and the build can check them. A step sends a
-// template, runs an action, and says where each button key, her text or her
-// photo takes the run next; "end" ends it.
+// template, runs an action, and says where each button key, her text, her
+// photo or her voice note takes the run next; "end" ends it.
 
 export const END = "end";
 
@@ -16,6 +16,8 @@ export interface Step {
   text?: string;
   /** Where her photo goes: the step takes photos. */
   photo?: string;
+  /** Where a voice note goes: the step takes them (specs/303). */
+  voice?: string;
   /** Where to go at once, for a step that only sends or acts. */
   then?: string;
 }

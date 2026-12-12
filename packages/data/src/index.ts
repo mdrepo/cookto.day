@@ -4,6 +4,12 @@
 export { createChanges, type Changes } from "./changes.js";
 export { createCooked, type Cooked } from "./cooked.js";
 export { createMyDishes } from "./my-dishes.js";
+export {
+  createOwnDishes,
+  OWN_PACK,
+  type OwnDish,
+  type OwnDishes,
+} from "./own-dishes.js";
 export { createEating } from "./eating.js";
 export { createHousehold } from "./household.js";
 export { memoryKeyValue, type KeyValue } from "./kv.js";
@@ -44,6 +50,7 @@ export { createPlans, type PlannedMeal } from "./plans.js";
 export { createShopping, type ListItem } from "./shopping.js";
 export { createReceiptAnswers, RECEIPT_ANSWERS } from "./receipt-answers.js";
 export type { Receipt, ReceiptLine, ReceiptsApi } from "./network-receipts.js";
+export type { RecipesApi } from "./network-recipes.js";
 export {
   type Clearable,
   memoryRecordStore,
@@ -56,7 +63,7 @@ export {
   type SaveProblems,
   watchSaves,
 } from "./saves.js";
-export { type SyncRecord } from "./records.js";
+export { newId, type SyncRecord } from "./records.js";
 // The sync engine's code is "@cookto/data/sync", its own entry, loaded only
 // when a phone that signed in syncs (specs/217). Its types are here.
 export type { Sync, SyncOptions, SyncOutcome } from "./sync.js";

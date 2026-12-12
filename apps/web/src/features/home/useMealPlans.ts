@@ -31,12 +31,18 @@ export function useMealPlans() {
   // Who's out and guests, from the chat (specs/270).
   const { data: eating = [] } = useQuery(eatingQuery, queries);
   // Only My dishes are planned (specs/175).
-  const dishes = dishesOf(useMyPacks());
-  if (dishes.length === 0) return null;
+  const mine = dishesOf(useMyPacks());
   const now = clock();
+  // And a dish of their own they removed, while it's still planned (specs/303).
+  const planned = new Set(
+    plans.filter((p) => p.on >= now.slice(0, 10)).map((p) => p.dish),
+  );
+  const removed = packs.flatMap((p) => p.removed ?? []);
+  const still = removed.filter((d) => planned.has(d.id));
+  if (mine.length + still.length === 0) return null;
   const ideas = mealIdeas({
     packs,
-    dishes,
+    dishes: mine,
     skip,
     beans,
     pantry: items,
@@ -45,5 +51,17 @@ export function useMealPlans() {
     plans,
     now,
   });
-  return { ...ideas, packs, now, beans, plans, dishes, members, eating };
+  return {
+    ...ideas,
+    packs,
+    now,
+    beans,
+    plans,
+    /** My dishes: what can be chosen. */
+    mine,
+    /** And the ones only planned now: what a plan may show. */
+    dishes: [...mine, ...still],
+    members,
+    eating,
+  };
 }

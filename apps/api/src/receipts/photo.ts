@@ -1,3 +1,4 @@
+import { readCapped } from "../http.js";
 import type { Photo, PhotoType } from "./reader.js";
 
 // specs/129-receipt-photos.md, rule 3: one photo of at most 1.5 MB, judged by
@@ -26,37 +27,6 @@ export function photoType(bytes: Uint8Array): PhotoType | null {
   if (startsWith(bytes, 0, RIFF) && startsWith(bytes, 8, WEBP))
     return "image/webp";
   return null;
-}
-
-/** The whole body, or null as soon as it passes `max` bytes. */
-async function readCapped(
-  body: ReadableStream<unknown>,
-  max: number,
-): Promise<Uint8Array | null> {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  const reader = body.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (!(value instanceof Uint8Array)) {
-      await reader.cancel();
-      return null;
-    }
-    size += value.byteLength;
-    if (size > max) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(size);
-  let at = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, at);
-    at += chunk.byteLength;
-  }
-  return bytes;
 }
 
 export async function readPhoto(

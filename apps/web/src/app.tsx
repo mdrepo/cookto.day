@@ -14,6 +14,7 @@ import {
   DishScreen,
   ItemSheet,
   MoreScreen,
+  OwnDishScreen,
   PackScreen,
   PantryScreen,
   ReceiptScreen,
@@ -81,6 +82,8 @@ function Page() {
       return <ShoppingScreen bar={<Bar current={route} />} />;
     case "dishes":
       return <DishesScreen bar={<Bar current={route} />} />;
+    case "own-dish":
+      return <OwnDishScreen bar={<Bar current="dishes" />} />;
     case "more":
       return <MoreScreen bar={<Bar current={route} />} />;
     case "pack":

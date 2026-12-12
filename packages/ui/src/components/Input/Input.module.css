@@ -12,6 +12,13 @@
   font: inherit;
 }
 
+/* Several lines (specs/303): the same box, taller, its words off the edges;
+   people can make it taller still, never wider than the screen. */
+.lines {
+  padding-block: var(--space-3);
+  resize: vertical;
+}
+
 .input::placeholder {
   color: var(--color-text-muted);
 }

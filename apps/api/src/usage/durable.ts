@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { addressKey } from "./address.js";
 import { Ledger } from "./ledger.js";
+import type { Subject } from "./limits.js";
 import type { Ticket, Verdict, Who } from "./usage.js";
 
 // ADR 0028: one Durable Object counts every AI read, for everyone. One place
@@ -36,10 +37,11 @@ export class UsageCounter extends DurableObject {
       .one().value;
   }
 
-  async take(who: Who): Promise<Verdict> {
+  async take(who: Who, what?: Subject): Promise<Verdict> {
     // Hashing awaits, so it comes first; the count after it doesn't.
     const address = await addressKey(this.secret, who.address);
-    return this.ledger.take({ household: who.household, address }, new Date());
+    const { household } = who;
+    return this.ledger.take({ household, address }, new Date(), what);
   }
 
   giveBack(ticket: Ticket): void {

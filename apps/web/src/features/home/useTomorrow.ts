@@ -13,7 +13,7 @@ import {
 } from "@cookto/usecases";
 import { useEffect, useState } from "react";
 import { useStore } from "zustand";
-import { listOf, namer, SLOT_WORDS, useRole } from "../../food.js";
+import { listOf, namer, packOfDish, SLOT_WORDS, useRole } from "../../food.js";
 import { count, fill } from "../../i18n/format.js";
 import type { Messages } from "../../i18n/en.js";
 import { useWords } from "../../i18n/useWords.js";
@@ -45,9 +45,7 @@ function forHowMany(m: Plans, slot: MealSlot, t: Messages, locale: string) {
 
 /** Each of tomorrow's meals: its pick, and other ideas that swap in. */
 function mealsOf(m: Plans, name: Namer, t: Messages, locale: string) {
-  const packOf = new Map(
-    m.packs.flatMap((p) => p.dishes.map((d) => [d.id, p.id] as const)),
-  );
+  const packOf = packOfDish(m.packs);
   return (m.tomorrow ?? []).flatMap(
     ({ slot, suggestions }: MealSuggestions) => {
       const [best, ...rest] = suggestions.slice(0, SHOWN);

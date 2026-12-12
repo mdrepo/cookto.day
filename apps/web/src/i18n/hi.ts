@@ -1,8 +1,10 @@
 import type { Messages } from "./en.js";
+import { hiOwnDish } from "./hi-own-dish.js";
 import { hiReceipt } from "./hi-receipt.js";
 
 export const hi: Messages = {
   ...hiReceipt,
+  ...hiOwnDish,
   languageLabel: "भाषा",
   languageSoon: "जल्द आ रही है",
   emptyTitle: "आपकी रसोई खाली है",

@@ -57,7 +57,7 @@ export function nameIndex(
 export type FoodMatch = { food: string } | { ask: readonly string[] } | null;
 
 /** A word as written, then without a plural ending: "tomatoes", "tomato". */
-const forms = (words: string) =>
+export const forms = (words: string) =>
   [words, words.replace(/es$/, ""), words.replace(/s$/, "")].filter(
     (w, i, all) => w !== "" && all.indexOf(w) === i,
   );

@@ -1,4 +1,4 @@
-import type { LimitName } from "./limits.js";
+import type { LimitName, Subject } from "./limits.js";
 
 // Counting AI reads against the limits (ADR 0028). The Durable Object in
 // durable.ts is the real one; the tests use the same Ledger on Bun's SQLite.
@@ -19,7 +19,8 @@ export type Verdict =
   | { ok: false; limit: LimitName; resetsAt: string };
 
 export interface Usage {
-  take(who: Who): Promise<Verdict>;
+  /** Counts one read: a receipt's, unless it says a recipe's (ADR 0036). */
+  take(who: Who, what?: Subject): Promise<Verdict>;
   giveBack(ticket: Ticket): Promise<void>;
 }
 

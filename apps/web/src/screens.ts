@@ -1,3 +1,4 @@
+import { loadOwnDishes } from "@cookto/usecases";
 import { lazy } from "react";
 
 // Pages a first visit doesn't show load when someone opens them, so the
@@ -14,6 +15,16 @@ export const DishesScreen = lazy(() =>
   import("./features/dishes/DishesScreen.js").then((m) => ({
     default: m.DishesScreen,
   })),
+);
+/**
+ * The form for a household's own dish (specs/303), with the code that reads
+ * their dishes: one saved offline then shows in My dishes at once.
+ */
+export const OwnDishScreen = lazy(() =>
+  Promise.all([
+    import("./features/own-dish/OwnDishScreen.js"),
+    loadOwnDishes(),
+  ]).then(([m]) => ({ default: m.OwnDishScreen })),
 );
 export const CuisinesScreen = lazy(() =>
   import("./features/cuisines/CuisinesScreen.js").then((m) => ({

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fill } from "../../i18n/format.js";
 import type { Messages } from "../../i18n/en.js";
 import { useWords } from "../../i18n/useWords.js";
-import { listOf, namer, SLOT_WORDS, useRole } from "../../food.js";
+import { listOf, namer, packOfDish, SLOT_WORDS, useRole } from "../../food.js";
 import { cookedIt, notCooked } from "@cookto/usecases";
 import { cooked, cookedQuery, queries } from "../../platform.js";
 import { openDish } from "../../routes.js";
@@ -74,9 +74,7 @@ export function useCookToday() {
   const { packs, day } = plans;
   const name = namer(packs, locale);
   const cookedToday = cookedOn(history, day);
-  const packOf = new Map(
-    packs.flatMap((p) => p.dishes.map((d) => [d.id, p.id] as const)),
-  );
+  const packOf = packOfDish(packs);
   // Small round fruit, for a toddler: cut in half (specs/145).
   const toddler = plans.members.some((x) => x.kind === "toddler");
   const cut = new Set(plans.dishes.filter((d) => d.cut).map((d) => d.id));

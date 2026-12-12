@@ -20,6 +20,7 @@ interface IncomingMessage {
   text?: string;
   caption?: string;
   photo?: { file_id: string; file_size?: number }[];
+  voice?: { file_id: string; duration: number };
   document?: { file_id: string; file_name?: string };
 }
 
@@ -58,6 +59,8 @@ function ofMessage(m: IncomingMessage): Event {
     const ref = (fits.at(-1) ?? m.photo[0])?.file_id ?? "";
     return { kind: "photo", ref, caption: m.caption ?? null };
   }
+  if (m.voice)
+    return { kind: "voice", ref: m.voice.file_id, seconds: m.voice.duration };
   if (m.document) return { kind: "file", name: m.document.file_name ?? null };
   const text = m.text ?? "";
   return command(text) ?? { kind: "text", text };

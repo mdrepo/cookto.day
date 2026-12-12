@@ -1,5 +1,5 @@
 import type { AppPack, NewItem, PackLoader } from "@cookto/data";
-import type { PantryReader } from "@cookto/data/read";
+import type { OwnDishesReader, PantryReader } from "@cookto/data/read";
 import type { KitchenSettingsWriter, PantryWriter } from "@cookto/data/write";
 import type { Condition, Unit } from "@cookto/engine";
 
@@ -12,6 +12,8 @@ export interface Kitchen {
   settings: KitchenSettingsWriter;
   /** The kitchen loads packs; it never needs their steps. */
   packs: Pick<PackLoader, "cuisines" | "load">;
+  /** The household's own dishes (specs/303), whose foods have names too. */
+  own?: { reader: OwnDishesReader };
 }
 
 /** Loads a cuisine's dishes; one that's coming soon can't be loaded. */
@@ -126,13 +128,28 @@ async function idOf(packs: readonly AppPack[], name: string, language: string) {
   return undefined;
 }
 
+/**
+ * A food only the household's own dishes have (specs/303), by its whole
+ * name: their peanut butter is that, not a pack's butter.
+ */
+async function ownFood(k: Kitchen, packs: readonly AppPack[], name: string) {
+  const own = await k.own?.reader.all();
+  if (!own || own.dishes.length === 0) return undefined;
+  const { ownFoodNamed } = await import("./own-dishes.js");
+  const id = ownFoodNamed(own, packs, name);
+  return id === null ? undefined : { id, days: undefined, frozen: undefined };
+}
+
 /** Food a loaded cuisine knows gets its id and use-by; other food is kept as typed. */
 export async function addFood(
   k: Kitchen,
   food: Food,
   language: string,
 ): Promise<void> {
-  const known = await idOf(await loaded(k), food.name, language);
+  const packs = await loaded(k);
+  const known =
+    (await ownFood(k, packs, food.name)) ??
+    (await idOf(packs, food.name, language));
   const item: NewItem = {
     ingredient: known?.id ?? food.name.trim(),
     boughtOn: food.boughtOn,

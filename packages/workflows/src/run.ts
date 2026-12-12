@@ -9,6 +9,7 @@ export type Event =
   | { kind: "button"; key: string }
   | { kind: "text"; text: string }
   | { kind: "photo"; ref: string }
+  | { kind: "voice"; ref: string; seconds: number }
   | { kind: "expire" };
 
 export interface Outgoing {
@@ -22,7 +23,7 @@ export interface Advanced {
   messages: Outgoing[];
   step: string;
   status: "waiting" | "done" | "expired";
-  /** The step takes her text or photo: it holds her floor. */
+  /** The step takes her text, photo or voice: it holds her floor. */
   floor: boolean;
 }
 
@@ -32,13 +33,20 @@ export type Outcome = Advanced | { refused: "stale" | "not-accepted" };
 export function accepts(
   w: Workflow,
   step: string | null,
-): { text: boolean; photo: boolean } {
+): { text: boolean; photo: boolean; voice?: true } {
   const s = step === null ? undefined : w.steps[step];
-  return { text: s?.text !== undefined, photo: s?.photo !== undefined };
+  return {
+    text: s?.text !== undefined,
+    photo: s?.photo !== undefined,
+    ...(s?.voice !== undefined && { voice: true }),
+  };
 }
 
 const waits = (s: Step) =>
-  s.on !== undefined || s.text !== undefined || s.photo !== undefined;
+  s.on !== undefined ||
+  s.text !== undefined ||
+  s.photo !== undefined ||
+  s.voice !== undefined;
 
 /** Enter `step`, and the ones its `then` leads to. */
 function enter(w: Workflow, step: string, input: Event): Advanced {
@@ -64,7 +72,8 @@ function enter(w: Workflow, step: string, input: Event): Advanced {
     }
     if (waits(s)) {
       const a = accepts(w, at);
-      return { ...out, status: "waiting", floor: a.text || a.photo };
+      const floor = a.text || a.photo || a.voice === true;
+      return { ...out, status: "waiting", floor };
     }
     if (s.then === undefined) break;
     at = s.then;
@@ -77,6 +86,7 @@ function next(s: Step, event: Event): string | undefined {
   if (event.kind === "button") return s.on?.[event.key] ?? s.on?.["*"];
   if (event.kind === "text") return s.text;
   if (event.kind === "photo") return s.photo;
+  if (event.kind === "voice") return s.voice;
   return undefined;
 }
 

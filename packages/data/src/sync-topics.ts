@@ -8,6 +8,8 @@ export const SYNC_TOPICS: Record<string, string> = {
   "household-settings": "household-settings",
   members: "household",
   "my-dishes-out": "my-dishes",
+  // The household's own dishes (specs/303).
+  "own-dishes": "own-dishes",
   pantry: "pantry",
   plans: "plans",
   "receipt-answers": "receipt-answers",

@@ -125,126 +125,7 @@
     }
     return labelPool[k];
   };
-  let ranked = [];
-  function rankLabels() {
-    const f = focusActive(),
-      pr = [];
-    for (let i = 0; i < N; i++) {
-      if (f && !lit[i]) continue;
-      const n = nodes[i];
-      let p =
-        n.layer === "screens"
-          ? 3
-          : n.layer === "app" || n.layer === "packs"
-            ? 4
-            : n.layer === "dishes"
-              ? 6
-              : 8 - Math.min(2, n.lines / 150);
-      if (f) {
-        const d = state.path
-          ? 0
-          : Math.min(
-              state.cone?.up.depth.get(i) ?? 99,
-              state.cone?.down.depth.get(i) ?? 99,
-            );
-        if (d <= 1 || state.path) p = 1.5;
-      }
-      if (i === state.sel) p = 0;
-      pr.push([i, p]);
-    }
-    ranked = pr.sort((a, b) => a[1] - b[1]).map(([i]) => i);
-  }
-  const v3 = new THREE.Vector3();
-  function drawLabels() {
-    const w = canvas.clientWidth || innerWidth,
-      h = canvas.clientHeight || innerHeight,
-      boxes = [];
-    let k = 0;
-    const put = (x, y, bw, bh) => {
-      for (const b of boxes)
-        if (x < b[2] && x + bw > b[0] && y < b[3] && y + bh > b[1])
-          return false;
-      boxes.push([x, y, x + bw, y + bh]);
-      return true;
-    };
-    const proj = (x, y, z) => {
-      v3.set(x, y, z).project(camera);
-      return v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05
-        ? [((v3.x + 1) / 2) * w, ((1 - v3.y) / 2) * h]
-        : null;
-    };
-    const camDist = camera.position.distanceTo(controls.target);
-    placeMarks(put, proj);
-    for (const b of blocks) {
-      if (
-        state.hidden.has(b.district) ||
-        !b.ids.some((i) => nodes[i].added <= state.time)
-      )
-        continue;
-      const at = proj(b.x0, 0.4, b.z1 + 0.6);
-      if (!at) continue;
-      const count = b.ids.filter(visible).length,
-        bw = b.name.length * 9.5 + 40;
-      if (!put(at[0], at[1] - 18, bw, 18)) continue;
-      const d = labelEl(k++);
-      d.className = "lbl district" + (zoom.city ? " big" : "");
-      d.style.setProperty("--c", b.color);
-      d.replaceChildren(
-        b.name,
-        Object.assign(document.createElement("small"), { textContent: count }),
-      );
-      if (b.notices)
-        d.append(
-          Object.assign(document.createElement("i"), {
-            className: "nn",
-            textContent: b.notices,
-          }),
-        );
-      d.style.transform = `translate(${at[0]}px, ${at[1] - 18}px)`;
-      d.hidden = false;
-    }
-    k = roadLabels(put, proj, k);
-    const list =
-      state.hover >= 0
-        ? [state.hover, ...ranked.filter((i) => i !== state.hover)]
-        : ranked;
-    const budget = focusActive()
-      ? 80
-      : zoom.city
-        ? 0
-        : camDist > 220
-          ? 0
-          : camDist > 120
-            ? 14
-            : 60;
-    let shown = 0;
-    for (const i of list) {
-      if (shown >= budget && i !== state.hover) break;
-      if (!visible(i) || rise[i] < 0.5) continue;
-      const at = proj(X[i], H[i] * rise[i] + 0.6, Z[i]);
-      if (!at) continue;
-      const n = nodes[i],
-        sel = i === state.sel,
-        bw = n.label.length * (sel ? 8.2 : 6.3) + (sel ? 18 : 13),
-        bh = sel ? 23 : 17;
-      const x = at[0] - bw / 2,
-        y = at[1] - bh - 8;
-      if (!put(x, y, bw, bh)) continue;
-      const d = labelEl(k++);
-      d.className =
-        "lbl" +
-        (sel ? " sel" : "") +
-        (n.layer === "screens" ? " front" : "") +
-        (focusActive() && !sel ? " lit" : "");
-      d.style.setProperty("--c", KIND[n.layer].color);
-      if (d.textContent !== n.label || d.firstElementChild)
-        d.textContent = n.label;
-      d.style.transform = `translate(${x}px, ${y}px)`;
-      d.hidden = false;
-      shown++;
-    }
-    for (; k < labelPool.length; k++) labelPool[k].hidden = true;
-  }
+  // Which labels show, and drawing them: 34a (#293).
 
   // ---------- Pointer ----------
   const ray = new THREE.Raycaster(),
@@ -261,9 +142,6 @@
   let down = null,
     pending = null;
   const touched = () => {
-    if (!started) {
-      started = true;
-      $("hint").classList.add("gone");
-    }
+    started = true;
   };
 </script>

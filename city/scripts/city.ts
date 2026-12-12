@@ -6,6 +6,8 @@ import { board } from "./city-notices-lib.js";
 import { people } from "./city-people-lib.js";
 import { takePictures } from "./city-pictures.js";
 import { skills, specs, stamps } from "./city-room-lib.js";
+import { introHtml, startAt } from "./city-intro-lib.js";
+import { pickLabels } from "./city-labels-lib.js";
 import { FEATURES, village } from "./city-village-lib.js";
 
 // bun run city: draws the repo as a night city, every file a building, into
@@ -128,6 +130,8 @@ const data = {
   features: FEATURES,
   village: town,
   kit3d,
+  // Where the city starts from, and "Show me around" lands (#293).
+  start: startAt(town),
 };
 const page = readdirSync(PARTS)
   .filter((f) => f.endsWith(".html"))
@@ -136,6 +140,9 @@ const page = readdirSync(PARTS)
   .join("\n")
   // The parts wait for three.js, a module, and run in order (99-boot).
   .replace(/<script>/g, '<script type="text/x-city">')
+  // The introduction is HTML, and the label picker is its tested code (#293).
+  .replace("__INTRO__", () => introHtml())
+  .replace("__PICK_LABELS__", () => `(${pickLabels.toString()})`)
   // Inside a <script>, "</" would end it early.
   .replace("__GRAPH__", JSON.stringify(data).replace(/<\//g, "<\\/"));
 

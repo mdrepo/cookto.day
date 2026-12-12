@@ -83,32 +83,39 @@
     marks.push({ b, at, w: 0, h: 0 });
     return b;
   }
-  function placeMarks(put, proj) {
-    const dim = focusActive() || state.sel >= 0;
-    for (const m of marks) {
-      // From far away a gate's sign waits until you come close, unless the
-      // gate is broken or picked: its ADR is a book in the town hall (#252).
-      const quiet =
-        m.id != null &&
-        zoom.city &&
-        !m.b.classList.contains("bad") &&
-        state.alarm?.gate?.id !== m.id;
-      const p = quiet ? null : proj(m.at.x, m.at.y, m.at.z);
-      if (!p) {
+  // Each sign is a candidate label (34a, #293): it shows only when it is
+  // among the 10. A gate whose card is open always shows.
+  function markLabels(proj, cands) {
+    marks.forEach((m, k) => {
+      m.b.hidden = true;
+      const p = proj(m.at.x, m.at.y, m.at.z);
+      if (!p) return;
+      if (!m.w) {
+        m.b.hidden = false;
+        [m.w, m.h] = [m.b.offsetWidth || 64, m.b.offsetHeight || 22];
         m.b.hidden = true;
-        continue;
       }
-      if (!m.w && !m.b.hidden) [m.w, m.h] = [m.b.offsetWidth, m.b.offsetHeight];
-      const w = m.w || 64,
-        h = m.h || 22,
-        x = p[0] - w / 2;
-      // Signs that would overlap stack upwards, like a signpost.
-      let y = p[1] - h - 4;
-      for (let t = 0; t < 4 && !put(x, y, w, h); t++) y -= h + 3;
-      m.b.hidden = false;
-      m.b.classList.toggle("dim", dim && state.alarm?.gate?.id !== m.id);
-      m.b.style.transform = `translate(${x}px, ${y}px)`;
-    }
+      const gate = m.id != null;
+      cands.push({
+        id: "m" + k,
+        kind: m.b.classList.contains("person")
+          ? "person"
+          : gate
+            ? "gate"
+            : "block",
+        distance: far(m.at.x, m.at.y, m.at.z),
+        box: [p[0] - m.w / 2, p[1] - m.h - 4, m.w, m.h],
+        always: gate && state.alarm?.gate?.id === m.id,
+        wrong: m.b.classList.contains("bad"),
+        mark: m,
+      });
+    });
+  }
+  function showMark(m, box) {
+    const dim = focusActive() || state.sel >= 0;
+    m.b.hidden = false;
+    m.b.classList.toggle("dim", dim && state.alarm?.gate?.id !== m.id);
+    m.b.style.transform = `translate(${box[0]}px, ${box[1]}px)`;
   }
 
   // Build them: one wall per place and side, its gates spread along it.

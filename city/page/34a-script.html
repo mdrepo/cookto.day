@@ -1,0 +1,135 @@
+<script>
+  // ---------- Which labels show (#293) ----------
+  // At most 10 at once. Every label the city could show is a candidate:
+  // block names, the signs (gates, the town hall, the workshop, the
+  // people), road counts and house names. pickLabels (city-labels-lib.ts,
+  // tested there, its code put in here by city.ts) scores each by its
+  // importance over its distance from the camera, and keeps the best that
+  // don't cover one another.
+  const pickLabels = __PICK_LABELS__;
+  let showingLabels = new Set();
+  const PANELS = ".hud header, #intro, #insp, .legend, .bar, #room-bar";
+  // How many files use each file: the more used, the more its name matters.
+  const usedBy = nodes.map(
+    (_, i) => inn[i].filter((e) => E[e].k === "import").length,
+  );
+  const v3 = new THREE.Vector3(),
+    at3 = new THREE.Vector3();
+  const far = (x, y, z) => camera.position.distanceTo(at3.set(x, y, z));
+
+  function drawLabels() {
+    const w = canvas.clientWidth || innerWidth,
+      h = canvas.clientHeight || innerHeight;
+    const proj = (x, y, z) => {
+      v3.set(x, y, z).project(camera);
+      return v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05
+        ? [((v3.x + 1) / 2) * w, ((1 - v3.y) / 2) * h]
+        : null;
+    };
+    const all = [];
+    markLabels(proj, all); // 44
+    blockLabels(proj, all);
+    roadLabels(proj, all); // 43
+    houseLabels(proj, all);
+    // A label cut by the screen's edge or under a panel (the toolbar, the
+    // introduction, a card, the districts, the Try bar) can't be read: it
+    // doesn't count.
+    const panels = [...document.querySelectorAll(PANELS)]
+      .map((p) => p.getBoundingClientRect())
+      .filter((r) => r.width && r.height);
+    const cands = all.filter(
+      ({ box: [x, y, bw, bh] }) =>
+        x >= 0 &&
+        x + bw <= w &&
+        !panels.some(
+          (r) =>
+            x < r.right && x + bw > r.left && y < r.bottom && y + bh > r.top,
+        ),
+    );
+    const chosen = new Set(pickLabels(cands, showingLabels));
+    showingLabels = chosen;
+    let k = 0;
+    for (const c of cands) {
+      if (!chosen.has(c.id)) continue;
+      if (c.mark) showMark(c.mark, c.box);
+      else {
+        const d = labelEl(k++);
+        c.draw(d);
+        d.style.transform = `translate(${c.box[0]}px, ${c.box[1]}px)`;
+        d.hidden = false;
+      }
+    }
+    for (; k < labelPool.length; k++) labelPool[k].hidden = true;
+  }
+
+  function blockLabels(proj, cands) {
+    for (const b of blocks) {
+      if (
+        state.hidden.has(b.district) ||
+        !b.ids.some((i) => nodes[i].added <= state.time)
+      )
+        continue;
+      const at = proj(b.x0, 0.4, b.z1 + 0.6);
+      if (!at) continue;
+      const count = b.ids.filter(visible).length;
+      cands.push({
+        id: "b:" + b.id,
+        kind: "block",
+        distance: far(b.cx, 0, b.cz),
+        box: [at[0], at[1] - 18, b.name.length * 9.5 + 40, 18],
+        draw(d) {
+          d.className = "lbl district" + (zoom.city ? " big" : "");
+          d.style.setProperty("--c", b.color);
+          d.replaceChildren(
+            b.name,
+            Object.assign(document.createElement("small"), {
+              textContent: count,
+            }),
+          );
+          if (b.notices)
+            d.append(
+              Object.assign(document.createElement("i"), {
+                className: "nn",
+                textContent: b.notices,
+              }),
+            );
+        },
+      });
+    }
+  }
+
+  function houseLabels(proj, cands) {
+    const f = focusActive();
+    for (let i = 0; i < N; i++) {
+      const always = i === state.sel || i === state.hover;
+      if (f && !lit[i] && !always) continue;
+      if (!visible(i) || rise[i] < 0.5) continue;
+      const at = proj(X[i], H[i] * rise[i] + 0.6, Z[i]);
+      if (!at) continue;
+      const n = nodes[i],
+        sel = i === state.sel,
+        bw = n.label.length * (sel ? 8.2 : 6.3) + (sel ? 18 : 13),
+        bh = sel ? 23 : 17;
+      cands.push({
+        id: "h" + i,
+        kind: "house",
+        distance: far(X[i], H[i], Z[i]),
+        box: [at[0] - bw / 2, at[1] - bh - 8, bw, bh],
+        always,
+        lit: f && !!lit[i],
+        main: !!HOUSE.get(n.id)?.picture,
+        users: usedBy[i],
+        draw(d) {
+          d.className =
+            "lbl" +
+            (sel ? " sel" : "") +
+            (n.layer === "screens" ? " front" : "") +
+            (f && !sel ? " lit" : "");
+          d.style.setProperty("--c", KIND[n.layer].color);
+          if (d.textContent !== n.label || d.firstElementChild)
+            d.textContent = n.label;
+        },
+      });
+    }
+  }
+</script>

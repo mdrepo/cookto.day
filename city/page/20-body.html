@@ -5,9 +5,9 @@
 <div id="labels"></div>
 <div id="marks"></div>
 <div class="tip" id="tip" hidden></div>
-<div class="hint" id="hint">
-  Tap anything to open it · drag to move · pinch or scroll to zoom
-</div>
+<section class="intro glass" id="intro" aria-labelledby="intro-t" hidden>
+  __INTRO__
+</section>
 
 <div class="hud">
   <header>
@@ -17,6 +17,15 @@
       <nav class="where" id="where" aria-label="Where you are"></nav>
     </div>
     <div class="tools">
+      <button
+        type="button"
+        class="btn"
+        id="intro-btn"
+        aria-label="What is this?"
+        title="What is this?"
+      >
+        ?
+      </button>
       <button type="button" class="btn" id="legend-btn" aria-pressed="true">
         Districts
       </button>
@@ -81,20 +90,20 @@
     </div>
     <div class="key">
       <div>
-        <b>From far away</b> each block is one shape. Zoom in, or tap one, and
-        its files rise as buildings.
+        <b>Names</b>: at most 10 show at once, the nearest and most important.
+        Come closer and the houses near you show theirs.
       </div>
       <div>
         <b>Walls and gates</b>: an ADR stands where it acts. The amber gate is
         the way through; a red wall has a road over it.
       </div>
       <div>
-        <b>Height</b> is the file's length. The zoning law: a screen stops at
-        150 lines, anything else at 300.
+        <b>Height</b>: the more files use a file, the taller its house. A
+        cottage is used by up to two, a tall house by ten or more.
       </div>
       <div>
-        <b>Lights on</b> means it changed recently. Dark means it has been left
-        alone.
+        <b>Lit windows</b>: the file has its own test, or a walk through the app
+        reaches it. Dark windows have neither.
       </div>
       <div>
         <b>Roads</b> lead from a building to what it depends on. Click one:
@@ -141,6 +150,35 @@
     <div class="tours" id="tours"><span>Try</span></div>
   </div>
 </div>
+
+<!-- The introduction (#293) works before the city has loaded: this script
+     runs at once (it isn't held for three.js, see 99-boot). The city picks
+     up a "Show me around" tapped early through window.cityIntro. -->
+<script data-now>
+  (() => {
+    const SEEN = "cookto-city-intro-seen";
+    const sheet = document.getElementById("intro");
+    const intro = (window.cityIntro = { asked: null, go: null });
+    const close = (asked) => {
+      sheet.hidden = true;
+      try {
+        localStorage.setItem(SEEN, "1");
+      } catch {}
+      if (asked && intro.go) intro.go(asked);
+      else intro.asked = asked;
+    };
+    let seen = false;
+    try {
+      seen = localStorage.getItem(SEEN) === "1";
+    } catch {}
+    sheet.hidden = seen;
+    document.getElementById("intro-tour").onclick = () => close("tour");
+    document.getElementById("intro-look").onclick = () => close(null);
+    document.getElementById("intro-btn").onclick = () => {
+      sheet.hidden = !sheet.hidden;
+    };
+  })();
+</script>
 
 <script type="application/json" id="graph">
   __GRAPH__

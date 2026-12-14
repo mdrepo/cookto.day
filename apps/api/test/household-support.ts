@@ -1,7 +1,16 @@
 import type { Households, InviteStarted, PushedRecord } from "@cookto/db";
 import type { Store } from "@cookto/messenger";
+import * as linksRoute from "../src/messenger/links.js";
 import type { FakeAuth } from "./auth-support.js";
 import { HouseholdState } from "./household-state.js";
+
+/**
+ * A link's life, as the source declares it (specs/305, migration 0013);
+ * older source without the constant had migration 0003's ten minutes.
+ */
+const hoursOr = (hours: number | undefined, fallback: number) =>
+  hours ?? fallback;
+export const LINK_MS = hoursOr(linksRoute.COOK_LINK_HOURS, 1 / 6) * 3_600_000;
 
 // Households kept in memory the way db/migrations/0005 keeps them (spec
 // #217): the `Households` interface over household-state.ts. The API's
@@ -70,7 +79,7 @@ export function fakeHouseholds(
       const me = s.of(account);
       if (!me) return Promise.resolve({ ok: false, reason: "no-household" });
       const code = `IN7Q4HT${String.fromCharCode(65 + (++s.n % 26))}`;
-      const expiresAt = new Date(Date.parse(now) + 600_000).toISOString();
+      const expiresAt = new Date(Date.parse(now) + LINK_MS).toISOString();
       s.invites.set(code, {
         code,
         household: me.household,

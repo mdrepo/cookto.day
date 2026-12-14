@@ -44,12 +44,13 @@ describe.skipIf(sql === null)("links, on Postgres", () => {
     if (sql) await sql.close();
   });
 
-  test("a link is made: a readable code, a token seen once, ten minutes", async () => {
+  test("a link is made: a readable code, a token seen once, a day", async () => {
     const made = await links.make("addr-1", T0);
     if (!made.ok) throw new Error("not made");
     expect(made.code).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
     expect(made.token).toMatch(/^[0-9a-f]{64}$/);
-    expect(made.expiresAt).toBe(minutes(10));
+    // The cook opens it after work (specs/305, migration 0013).
+    expect(made.expiresAt).toBe(days(1));
     expect(await links.status(await sha256(made.token), T0)).toEqual({
       state: "waiting",
     });
@@ -97,14 +98,15 @@ describe.skipIf(sql === null)("links, on Postgres", () => {
     );
   });
 
-  test("a code runs out after ten minutes; an unknown one is gone", async () => {
+  test("a code runs out after a day; an unknown one is gone", async () => {
     const made = await links.make("addr-1", T0);
     if (!made.ok) throw new Error("not made");
     const hash = await sha256(made.token);
-    expect(
-      await links.connect(made.code, "telegram", "123", minutes(11)),
-    ).toEqual({ ok: false });
-    expect(await links.status(hash, minutes(11))).toEqual({ state: "expired" });
+    const late = minutes(24 * 60 + 1);
+    expect(await links.connect(made.code, "telegram", "123", late)).toEqual({
+      ok: false,
+    });
+    expect(await links.status(hash, late)).toEqual({ state: "expired" });
     expect(await links.status("no-such-hash", T0)).toEqual({ state: "gone" });
   });
 

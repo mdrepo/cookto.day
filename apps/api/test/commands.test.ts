@@ -251,7 +251,9 @@ describe("15. strangers, unknown commands and the switch", () => {
     await webhook(incoming(u), e.h.deps);
     await e.h.settle();
     const said = e.to("c-stranger");
-    expect(labels(said.at(-1))).toEqual(["Set up your kitchen"]);
+    // Setup now starts in the chat (specs/305): the first question.
+    expect(said.at(-1)?.text).toBe("Where's your kitchen?");
+    expect(labels(said.at(-1))).toEqual(["India", "Singapore"]);
   });
 
   test("an unknown command says what to do", async () => {

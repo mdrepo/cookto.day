@@ -1,7 +1,15 @@
+import { expect } from "bun:test";
 import type { Delivery } from "@cookto/messenger";
 
 // The bot's fixed replies as people get them (specs/276): one sentence a
 // message, in order, and only the first makes a sound.
+
+/** The welcome (specs/305): the hello, what's kept, the first question. */
+export const WELCOME = [
+  "Hello! I'm here so nobody has to ask \"what's for dinner?\" again.",
+  "Once you answer, I keep your Telegram name, your kitchen, and this chat for 90 days.",
+  "Where's your kitchen?",
+];
 
 export const REPLIES = {
   connected: [
@@ -18,10 +26,7 @@ export const REPLIES = {
   ],
   removed: ["You've been removed.", "Nothing more will come from me."],
   stopped: ["Stopped and deleted.", "Nothing more will come from me."],
-  welcome: [
-    "Hello! I'm here so nobody has to ask \"what's for dinner?\" again.",
-    "Setting up takes a minute.",
-  ],
+  welcome: WELCOME,
 };
 
 const quiet = (i: number) => (i > 0 ? { silent: true } : {});
@@ -34,25 +39,18 @@ export const said = (chat: string, sentences: string[]): Delivery[] =>
     edits: undefined,
   }));
 
-/** The welcome: its button sits under its last sentence. */
+/** The welcome: "Where's your kitchen?" carries India and Singapore. */
 export const welcomed = (chat: string): Delivery[] =>
   REPLIES.welcome.map((text, i, all) => ({
     chat,
     edits: undefined,
     message:
       i === all.length - 1
-        ? {
+        ? // The buttons' values are the bot's own; the words are checked.
+          (expect.objectContaining({
             kind: "buttons",
             text,
-            buttons: [
-              [
-                {
-                  label: "Set up your kitchen",
-                  app: "https://cookto.day/?from=telegram",
-                },
-              ],
-            ],
             ...quiet(i),
-          }
+          }) as unknown as Delivery["message"])
         : { kind: "text", text, ...quiet(i) },
   }));

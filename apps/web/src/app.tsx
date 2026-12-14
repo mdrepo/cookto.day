@@ -17,6 +17,7 @@ import {
   OwnDishScreen,
   PackScreen,
   PantryScreen,
+  PeopleScreen,
   ReceiptScreen,
   SettingsScreen,
   ShoppingScreen,
@@ -92,6 +93,8 @@ function Page() {
       return <CookScreen />;
     case "telegram":
       return <TelegramScreen />;
+    case "people":
+      return <PeopleScreen />;
     case "receipt":
       return <ReceiptScreen bar={<Bar current="pantry" />} />;
     default:

@@ -24,6 +24,7 @@ export type Route =
   | "telegram"
   | "receipt"
   | "own-dish"
+  | "people"
   | SetupRoute
   | Page;
 type SetupRoute = Exclude<Step, "cuisines"> | "what-you-cook";
@@ -69,6 +70,9 @@ const ADD_FOOD = "#/kitchen/pantry/add";
 /** Settings, with the cook's invite made: setup's last step (specs/260). */
 const INVITE_COOK = "#/settings/invite-cook";
 
+/** "Who's at the table?" on its own (specs/305): the chat's people page. */
+const PEOPLE = "#/start/people";
+
 /** A receipt photo just chosen, being read (specs/129). */
 const RECEIPT = "#/kitchen/receipt";
 
@@ -98,6 +102,7 @@ export function useRoute(): Route {
   if (at === null) return "home";
   if (at.startsWith(COOK)) return "cook";
   if (fromTelegram()) return "telegram";
+  if (at === PEOPLE) return "people";
   const step = STEPS[at];
   if (step) return step === "cuisines" ? "what-you-cook" : step;
   if (!onboarded) return "where";

@@ -11,8 +11,11 @@ export interface Rendered {
   /** The language the words came from. */
   language: string;
   text: string;
-  /** A button with a `page` opens it inside the chat; the rest come back. */
-  buttons: { key: string; label: string; page?: string }[];
+  /**
+   * A button with a `page` opens it inside the chat, one with a `url`
+   * opens it outside (specs/305); the rest come back.
+   */
+  buttons: { key: string; label: string; page?: string; url?: string }[];
 }
 
 function fill(words: string, values: Record<string, string>): string {
@@ -53,7 +56,14 @@ export function render(
       const label = fill(words, values);
       const slot = template.links?.[key];
       const page = slot === undefined ? undefined : values[slot];
-      return page === undefined ? { key, label } : { key, label, page };
+      const urlSlot = template.urls?.[key];
+      const url = urlSlot === undefined ? undefined : values[urlSlot];
+      return {
+        key,
+        label,
+        ...(page !== undefined && { page }),
+        ...(url !== undefined && { url }),
+      };
     }),
   };
 }

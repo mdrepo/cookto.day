@@ -22,6 +22,11 @@ export interface Template {
    * by key: the slot that holds the page's address.
    */
   links?: Record<string, string>;
+  /**
+   * Buttons that open an address outside the chat (specs/305: Telegram's
+   * list of chats, holding the cook's link), by key: the slot with it.
+   */
+  urls?: Record<string, string>;
 }
 
 /** Every template of one language, by id. */

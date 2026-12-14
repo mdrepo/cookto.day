@@ -29,13 +29,16 @@ function build(
   const only = Array.isArray(run.about.buttons) ? run.about.buttons : null;
   const shown = (key: string) =>
     (!m.keys || m.keys.includes(key)) && (!only || only.includes(key));
-  // A page opens in the chat and comes back as nothing: it's always shown.
+  // A page opens in the chat, an address outside it (specs/305), and both
+  // come back as nothing: they're always shown.
   const buttons: Button[] = r.buttons
-    .filter((b) => b.page !== undefined || shown(b.key))
+    .filter((b) => b.page !== undefined || b.url !== undefined || shown(b.key))
     .map((b) =>
       b.page !== undefined
         ? { label: b.label, app: b.page }
-        : { label: b.label, value: buttonValue(run.id, step, b.key) },
+        : b.url !== undefined
+          ? { label: b.label, url: b.url }
+          : { label: b.label, value: buttonValue(run.id, step, b.key) },
     );
   const lines = r.text.split("\n").filter((line) => line.trim() !== "");
   const rows = r.kind === "choices" ? buttons.map((b) => [b]) : [buttons];
@@ -137,6 +140,26 @@ export async function finish(d: MessengerDeps, id: string): Promise<void> {
     [],
     iso(now),
   );
+}
+
+/**
+ * A waiting run's question, asked again where it stands (specs/305: Start
+ * pressed again, halfway through setup). Nothing moves.
+ */
+export async function resend(d: MessengerDeps, id: string): Promise<boolean> {
+  const w = d.workflows;
+  const run = w ? await w.runs.get(id) : null;
+  if (!w || run?.status !== "waiting") return false;
+  const sends = w.workflows[run.workflow]?.steps[run.step ?? ""]?.sends;
+  if (sends === undefined) return false;
+  const messages = build(w, run, run.step ?? "", { template: sends });
+  for (const conversation of await w.runs.conversations(run.id))
+    for (const message of messages)
+      await d.messenger.send(conversation, message, {
+        context: { run: run.id },
+      });
+  d.after(d.messenger.drain());
+  return true;
 }
 
 /**

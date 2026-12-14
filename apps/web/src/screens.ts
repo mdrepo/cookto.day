@@ -71,6 +71,11 @@ export const TelegramScreen = lazy(() =>
     default: m.TelegramScreen,
   })),
 );
+export const PeopleScreen = lazy(() =>
+  import("./features/onboarding/PeopleScreen.js").then((m) => ({
+    default: m.PeopleScreen,
+  })),
+);
 /** A receipt photo, being read (specs/129). */
 export const ReceiptScreen = lazy(() =>
   import("./features/receipt/ReceiptScreen.js").then((m) => ({

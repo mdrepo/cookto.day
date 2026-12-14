@@ -1,3 +1,4 @@
+import { SETUP_ACTIONS } from "../setup/actions.js";
 import { CHANGE_MEAL_ACTIONS } from "./change-meal.js";
 import { COMMAND_ACTIONS } from "./command-actions.js";
 import { OUT_GUESTS_ACTIONS } from "./out-guests.js";
@@ -25,4 +26,5 @@ export const ACTIONS: Record<string, Action> = {
   ...OUT_GUESTS_ACTIONS,
   ...RECEIPT_ACTIONS,
   ...RECIPE_ACTIONS,
+  ...SETUP_ACTIONS,
 };

@@ -14,7 +14,7 @@ import { COOK_CHAT, PLANNER_CHAT } from "./tomorrow-support.js";
 // cook is asked; Yes counts it cooked and takes the recipe's amounts from
 // the pantry; No asks why and tells the planner; "Ran out of something"
 // asks what and puts it on the list; the day's unanswered meals come
-// together an hour after the last check; silence after that changes
+// together two hours after the last check (specs/308); silence after that
 // nothing; no checks on a day off or a day the plan didn't go. The fake
 // messenger, runs in memory and a fixed clock (ADR 0034).
 
@@ -109,29 +109,21 @@ describe("4. ran out", () => {
 });
 
 describe("5. the end of the day", () => {
-  test("the unanswered meals together at 22:00; Some of them, then each in turn", async () => {
-    const e = await theDay({
-      settings: {
-        mealTimes: {
-          breakfast: "08:00",
-          "morning-snack": "11:00",
-          lunch: "13:00",
-          "evening-snack": "17:00",
-          dinner: "20:00",
-        },
-      },
-    });
+  test("the unanswered meals together at 23:00, not 22:00; Some of them, then each in turn", async () => {
+    const e = await theDay();
     for (const t of ["14:00", "21:00"]) {
       e.at(t);
       await e.tick();
     }
-    // Dinner was answered; lunch wasn't.
-    await e.press(COOK_CHAT, "Yes");
     e.to(COOK_CHAT);
+    // An hour after the dinner check is too soon to ask again (specs/308).
     e.at("22:00");
     await e.tick();
+    expect(e.to(COOK_CHAT)).toEqual([]);
+    e.at("23:00");
+    await e.tick();
     const [end] = e.to(COOK_CHAT);
-    expect(end?.text).toBe("Not answered today: lunch.");
+    expect(end?.text).toBe("Not answered today: lunch, dinner.");
     expect(labels(end?.buttons ?? [])).toEqual([
       "Made them all",
       "Some of them",
@@ -150,12 +142,19 @@ describe("5. the end of the day", () => {
 
   test("the single checks' buttons are done once the day's message comes", async () => {
     const e = await theDay();
-    e.at("14:00");
-    await e.tick();
+    for (const t of ["14:00", "21:00"]) {
+      e.at(t);
+      await e.tick();
+    }
     const lunchCheck = e.h.channel.deliveries.find(
       (d) => d.chat === COOK_CHAT && d.message.kind === "buttons",
     );
+    e.to(COOK_CHAT);
+    // Two hours after the day's last check, not one (specs/308).
     e.at("22:00");
+    await e.tick();
+    expect(e.to(COOK_CHAT)).toEqual([]);
+    e.at("23:00");
     await e.tick();
     e.to(COOK_CHAT);
     const yes =
@@ -175,10 +174,17 @@ describe("5. the end of the day", () => {
 
   test("Made them all: each counted cooked, its amounts taken", async () => {
     const e = await theDay();
-    for (const t of ["14:00", "21:00", "22:00"]) {
+    for (const t of ["14:00", "21:00"]) {
       e.at(t);
       await e.tick();
     }
+    e.to(COOK_CHAT);
+    // The wrap-up comes two hours after the dinner check (specs/308).
+    e.at("22:00");
+    await e.tick();
+    expect(e.to(COOK_CHAT)).toEqual([]);
+    e.at("23:00");
+    await e.tick();
     e.to(COOK_CHAT);
     await e.press(COOK_CHAT, "Made them all");
     expect(
@@ -192,10 +198,17 @@ describe("5. the end of the day", () => {
 describe("6. silence", () => {
   test("the day's message unanswered at 6:00: nothing cooked, taken or told", async () => {
     const e = await theDay();
-    for (const t of ["14:00", "21:00", "22:00"]) {
+    for (const t of ["14:00", "21:00"]) {
       e.at(t);
       await e.tick();
     }
+    e.to(COOK_CHAT);
+    // Two hours after the dinner check, clear of the 10 pm plan question.
+    e.at("22:00");
+    await e.tick();
+    expect(e.to(COOK_CHAT)).toEqual([]);
+    e.at("23:00");
+    await e.tick();
     expect(texts(e.to(COOK_CHAT)).at(-1)).toBe(
       "Not answered today: lunch, dinner.",
     );

@@ -94,6 +94,8 @@ export const COMMANDS: Catalogue = {
   cmd_not_seen: { kind: "text", body: "{Cook} hasn't seen it yet." },
   cmd_comes_at_ten: { kind: "text", body: "Tomorrow's plan comes at 10 pm." },
   today_hello: { kind: "text", body: "Here's today, {day}." },
+  // The hello /tomorrow has (specs/309), when the name is known.
+  today_hello_name: { kind: "text", body: "Hi {name}, here's today, {day}." },
   today_made: { kind: "text", body: "Made ✓" },
   today_not_made: { kind: "text", body: "Not made" },
   today_not_yet: { kind: "text", body: "Not yet" },

@@ -113,9 +113,13 @@ export async function today(a: Asked, cook: boolean): Promise<string> {
   const day = a.clock.day;
   const h = a.d.households;
   const input = await planInputOf(h, a.w.templates, a.household, day, true);
-  const hello = word("today_hello", {
-    day: dayWords(day, "en", { weekday: "long" }),
-  });
+  // The hello /tomorrow has (specs/309): the name when it's known.
+  const name = cook ? a.k.cookName : a.k.planner;
+  const dayName = dayWords(day, "en", { weekday: "long" });
+  const hello =
+    name === null
+      ? word("today_hello", { day: dayName })
+      : word("today_hello_name", { name, day: dayName });
   const plans = (await h.records(a.household, "plans")).filter(live);
   const notMade = new Set(
     plans.filter((p) => p.on === day && p.made === "no").map((p) => p.slot),

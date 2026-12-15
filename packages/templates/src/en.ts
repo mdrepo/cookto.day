@@ -38,6 +38,8 @@ export const EN: Catalogue = {
     kind: "text",
     body: "I didn't catch that.\nType / to see what I can do.",
   },
+  // A plain greeting (specs/309): greeted back, with the way in.
+  greeted: { kind: "text", body: "Hello!\nType / when you need me." },
   done_already: {
     kind: "text",
     body: "Already done, you're one step ahead of me.",

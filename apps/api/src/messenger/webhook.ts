@@ -10,7 +10,14 @@ import { iso, type MessengerDeps } from "./deps.js";
 import { turnedAway, whoSent } from "./in-chat.js";
 import { setMenus, setPlannerMenu } from "./menus.js";
 import { receiptFile, receiptPhoto } from "./receipt-photo.js";
-import { NOT_UNDERSTOOD, tell, withApp, WORDS } from "./words.js";
+import {
+  GREETED,
+  greeting,
+  NOT_UNDERSTOOD,
+  tell,
+  withApp,
+  WORDS,
+} from "./words.js";
 
 // POST /api/messenger/telegram (spec #207): what the cook sends. The
 // messenger verifies and records; this decides. Start with a code signs the
@@ -214,6 +221,11 @@ async function handle(d: MessengerDeps, got: Received): Promise<string> {
     d.recipes
   )
     return recipeVoice(d, got, event);
+  // A plain greeting gets greeted back (specs/309).
+  if (event.kind === "text" && greeting(event.text)) {
+    await reply(d, conversation.id, GREETED);
+    return "greeted";
+  }
   await reply(d, conversation.id, NOT_UNDERSTOOD.map(text));
   return "kept";
 }

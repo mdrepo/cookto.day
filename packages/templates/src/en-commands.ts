@@ -83,6 +83,12 @@ export const COMMANDS: Catalogue = {
     buttons: { app: "Open the app" },
     links: { app: "page" },
   },
+  cmd_today_none: {
+    kind: "buttons",
+    body: "Nothing's planned for today.",
+    buttons: { app: "Open the app" },
+    links: { app: "page" },
+  },
   cmd_sent_at: { kind: "text", body: "Sent to {cook} at {time}." },
   cmd_seen: { kind: "text", body: "{Cook} has seen it ✓" },
   cmd_not_seen: { kind: "text", body: "{Cook} hasn't seen it yet." },

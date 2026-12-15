@@ -16,18 +16,18 @@ import { runId, say } from "./tomorrow.js";
 
 // The cook's meal checks (specs/242): the starter that asks her an hour
 // after each meal, on a day the plan went to her and she cooks, and brings
-// what she left unanswered together an hour after the day's last check;
-// and the actions her answers run. Each run's id comes from what it's for,
-// so the cron making it twice makes it once.
+// what she left unanswered together two hours after the day's last check
+// (specs/308); and the actions her answers run. Each run's id comes from
+// what it's for, so the cron making it twice makes it once.
 
 const LATEST = 23 * 60 + 59;
 
 const minutes = (hhmm: string) =>
   Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
-/** An hour later, "14:00" from "13:00"; never past 23:59. */
-const hourAfter = (hhmm: string) => {
-  const t = Math.min(minutes(hhmm) + 60, LATEST);
+/** Later, "14:00" an hour from "13:00"; never past 23:59. */
+const hourAfter = (hhmm: string, hours = 1) => {
+  const t = Math.min(minutes(hhmm) + hours * 60, LATEST);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`;
 };
@@ -144,17 +144,23 @@ async function endDay(
     }));
   if (unanswered.length === 0) return;
   const now = iso(d.now());
+  const [one] = unanswered;
+  // One meal is asked as itself (specs/308): the question "Some of them"
+  // already asks, so her answer counts the same way.
+  const alone = unanswered.length === 1 && one;
   await w.runs.create({
     id: dayEndRun(household, day),
     household,
     // Whoever the day's checks went to: the cook, or the planners who cook.
     audience: open[0]?.run?.audience ?? "cooks",
-    workflow: "day_end",
-    about: {
-      date: day,
-      meals: unanswered.map((m) => m.meal).join(", "),
-      checks: unanswered,
-    },
+    workflow: alone ? "meal_again" : "day_end",
+    about: alone
+      ? { date: day, ...one, checks: [] }
+      : {
+          date: day,
+          meals: unanswered.map((m) => m.meal).join(", "),
+          checks: unanswered,
+        },
     dueAt: now,
     expiresAt,
     now,
@@ -189,7 +195,9 @@ export const startChecks: Starter = async (d) => {
     const last = checks.reduce((a, c) => (c.at > a ? c.at : a), "00:00");
     const minute = now - (now % 60_000);
     const sixAm = iso(minute + (24 * 60 + 360 - minutes(clock.time)) * 60_000);
-    if (clock.time >= hourAfter(last)) {
+    // Two hours after the last check, so a question gets its time to be
+    // answered and the wrap-up clears the 10 pm plan question (specs/308).
+    if (clock.time >= hourAfter(last, 2)) {
       await endDay(d, id, clock.day, checks, sixAm);
       continue;
     }

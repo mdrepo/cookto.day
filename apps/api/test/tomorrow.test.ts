@@ -249,10 +249,32 @@ describe("8. off switches", () => {
     expect(e.to(COOK_CHAT)).toEqual([]);
   });
 
-  test("no plan for tomorrow: no message", async () => {
+  test("no plan for tomorrow: the bot plans and asks", async () => {
+    // Nobody opened the app today: the bot plans with the app's own rules
+    // (specs/313, criterion 1). On this household's north-indian pack, two
+    // adults and an empty pantry, mealIdeas picks Aloo palak and Chole.
     const e = await evening({ plans: false });
     e.at("22:00");
     await e.tick();
-    expect(e.to(PLANNER_CHAT)).toEqual([]);
+    const said = e.to(PLANNER_CHAT);
+    expect(texts(said)).toEqual([
+      "Hi Mayur, here's tomorrow, Thursday.",
+      "Lunch for 2: Aloo palak.",
+      "Dinner for 2: Chole.",
+      "Shall I send it to the cook?",
+    ]);
+    expect(labels(said.at(-1)?.buttons ?? [])).toEqual([
+      "Send it",
+      "Change",
+      "No cooking",
+    ]);
+    // No dishes picked: nothing to plan with, so still no message.
+    const quiet = await evening({
+      plans: false,
+      settings: { kitchen: { cuisines: [], skip: [], sample: null } },
+    });
+    quiet.at("22:00");
+    await quiet.tick();
+    expect(quiet.to(PLANNER_CHAT)).toEqual([]);
   });
 });

@@ -2,6 +2,7 @@ import type { RunRow } from "@cookto/db";
 import { addDays } from "@cookto/engine";
 import { cooksOn } from "@cookto/engine/schedule";
 import { cookWords, kitchenOf, plannerHello } from "../household/people.js";
+import { planTomorrow } from "../household/plan-keeper.js";
 import { clockOf, type Schedule, schedule } from "../household/schedule.js";
 import { dayOff, sortDay } from "../household/settings-write.js";
 import { CHANGE, tomorrowOf } from "../household/tomorrow-plan.js";
@@ -19,6 +20,8 @@ export { sendApprovedPlan, sendRecipes } from "./to-cook.js";
 
 const ASK_FROM = "22:00";
 const SEND_AT = "23:00";
+/** The app plans tomorrow from 4 pm; the bot keeps its clock (specs/313). */
+const PLAN_FROM = "16:00";
 
 /** The planners hear about the cook's plan: seen, or not yet. */
 export async function tellPlanners(
@@ -81,12 +84,18 @@ export async function askTomorrow(
   const day = addDays(clock.day, 1);
   const runIdOf = tomorrowRun(household, day);
   if (s.sorted === day || (await w.runs.get(runIdOf))) return null;
-  const t = await tomorrowOf(d.households, w.templates, household, day);
-  if (!t) return null;
   const k = await kitchenOf(d.households, household);
   const cooking = cooksOn(day, s);
   // A day the planners don't cook: nothing to ask (specs/270).
   if (!cooking && !k.hasCook) return null;
+  let t = await tomorrowOf(d.households, w.templates, household, day);
+  // The phones wrote nothing: the bot plans tomorrow itself, with the
+  // app's own rules, never on a day off (specs/313).
+  if (!t && cooking && clock.time >= PLAN_FROM) {
+    if (await planTomorrow(d.households, household, clock.day, iso(now)))
+      t = await tomorrowOf(d.households, w.templates, household, day);
+  }
+  if (!t) return null;
   await d.households.reachPlanners(
     household,
     d.messenger.channel.name,

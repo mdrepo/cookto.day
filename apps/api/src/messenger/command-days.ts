@@ -135,6 +135,13 @@ export async function today(a: Asked, cook: boolean): Promise<string> {
     const meal = word("plan_meal", { Meal: m.label, n: m.n, dish: m.dish });
     return `${meal} ${word(state)}`;
   });
+  if (lines.length === 0) {
+    // Nothing planned (specs/307): one sentence instead of the hello;
+    // planning is the planner's, so only they get the way out.
+    if (cook) await a.answer("cmd_said", { lines: word("cmd_today_none") });
+    else await a.answer("cmd_today_none", { page: CHANGE });
+    return "not-planned";
+  }
   const said = [hello, ...lines].join("\n");
   const t = cook ? await tomorrowOf(h, a.w.templates, a.household, day) : null;
   await saidToCook(a, said, t?.recipes ?? null);

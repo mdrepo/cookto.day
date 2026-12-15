@@ -14,6 +14,7 @@ const said = (name: string, template: string): Workflow =>
 export const CMD_SAID = said("cmd_said", "cmd_said");
 export const CMD_SAID_RECIPES = said("cmd_said_recipes", "cmd_said_recipes");
 export const CMD_NOT_PLANNED = said("cmd_not_planned", "cmd_not_planned");
+export const CMD_TODAY_NONE = said("cmd_today_none", "cmd_today_none");
 export const CMD_LIST = said("cmd_list", "list_to_buy");
 export const CMD_LIST_EMPTY = said("cmd_list_empty", "list_empty");
 export const COOK_OFF_DAY = said("cook_off_day", "cook_off_day");

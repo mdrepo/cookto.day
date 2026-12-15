@@ -31,6 +31,31 @@ export const WORDS = {
 /** A message no question took (specs/284): one sentence a message. */
 export const NOT_UNDERSTOOD = say("not_understood").map((m) => m.text);
 
+// A plain greeting (specs/309): a fixed word list, like the commands, not
+// understanding; case, punctuation and an emoji don't change it.
+const GREETINGS = new Set([
+  "hi",
+  "hello",
+  "hey",
+  "namaste",
+  "good morning",
+  "good afternoon",
+  "good evening",
+]);
+
+/** Whether the whole message is a greeting from the list. */
+export const greeting = (said: string) =>
+  GREETINGS.has(
+    said
+      .toLowerCase()
+      .replace(/[\p{P}\p{S}]/gu, "")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+
+/** The greeting's answer, one sentence a message. */
+export const GREETED = say("greeted");
+
 /**
  * A reply whose one button opens the app inside the chat, signing in there
  * (specs/260): "Set up your kitchen", or "Open cookto.day" again. The button

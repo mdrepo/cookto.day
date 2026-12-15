@@ -191,11 +191,21 @@ describe("14. /today, /list and /ranout", () => {
     e.at("15:00", TOMORROW);
     await e.say(PLANNER_CHAT, command("today"));
     expect(texts(e.to(PLANNER_CHAT))).toEqual([
-      "Here's today, Thursday.",
+      // The hello /tomorrow has (specs/309): the name when it's known.
+      "Hi Mayur, here's today, Thursday.",
       "Breakfast for 1: Aloo paratha. Made ✓",
       "Lunch for 2: Dal tadka. Not made",
       "Dinner for 2: Palak paneer. Not yet",
     ]);
+  });
+
+  test("the cook's /today opens with her name", async () => {
+    const e = await evening({ cook: SUNITA });
+    e.at("15:00", TOMORROW);
+    await e.say(COOK_CHAT, command("today"));
+    expect(texts(e.to(COOK_CHAT))[0]).toBe(
+      "Hi Sunita, here's today, Thursday.",
+    );
   });
 
   test("/list: what to buy, in one message, with the list", async () => {

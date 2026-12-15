@@ -117,13 +117,24 @@ describe("11. /tomorrow", () => {
     ]);
   });
 
-  test("nothing planned: says so, with the app", async () => {
+  test("nothing planned before 4 pm: says so; after, it plans and asks", async () => {
     const e = await evening({ cook: SUNITA, plans: false });
-    e.at("18:00");
+    e.at("14:00");
     await e.say(PLANNER_CHAT, command("tomorrow"));
     const said = e.to(PLANNER_CHAT);
     expect(texts(said)).toEqual(["Tomorrow isn't planned yet."]);
     expect(labels(said.at(-1))).toEqual(["Open the app"]);
+    // From 4 pm the bot plans tomorrow itself (specs/313).
+    e.at("18:00");
+    await e.say(PLANNER_CHAT, command("tomorrow"));
+    const ask = e.to(PLANNER_CHAT);
+    expect(texts(ask)).toEqual([
+      "Hi Mayur, here's tomorrow, Thursday.",
+      "Lunch for 2: Aloo palak.",
+      "Dinner for 2: Chole.",
+      "Shall I send it to Sunita?",
+    ]);
+    expect(labels(ask.at(-1))).toEqual(["Send it", "Change", "No cooking"]);
   });
 });
 

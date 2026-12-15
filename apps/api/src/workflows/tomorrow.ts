@@ -1,164 +1,24 @@
 import type { RunRow } from "@cookto/db";
 import { addDays } from "@cookto/engine";
 import { cooksOn } from "@cookto/engine/schedule";
-import { render } from "@cookto/templates";
-import { type CookRecipe, cookRecipes } from "../household/own-dishes.js";
-import {
-  cookHello,
-  cookWords,
-  kitchenOf,
-  plannerHello,
-} from "../household/people.js";
-import {
-  clockOf,
-  type Schedule,
-  schedule,
-  whenLocal,
-} from "../household/schedule.js";
+import { cookWords, kitchenOf, plannerHello } from "../household/people.js";
+import { clockOf, type Schedule, schedule } from "../household/schedule.js";
 import { dayOff, sortDay } from "../household/settings-write.js";
 import { CHANGE, tomorrowOf } from "../household/tomorrow-plan.js";
 import { iso, type MessengerDeps } from "../messenger/deps.js";
-import type { Word } from "../recipes/words.js";
 import type { Action, Starter } from "./deps.js";
-import { begin } from "./engine.js";
+import { dayOf, minutes, say, tomorrowRun } from "./runs.js";
+import { sendToJoinedCook, sortAndSend } from "./to-cook.js";
 
 // Tomorrow's plan in Telegram (specs/241): the starter that asks each
 // household's planners at 10 pm their time, and the actions their answers
-// run. Each run's id comes from what it's for, so the cron making it twice,
-// or an action run twice, makes it once.
+// run. The run names and the cook's half keep their homes next door.
+
+export { runId, say, sentRun, startRun, tomorrowRun } from "./runs.js";
+export { sendApprovedPlan, sendRecipes } from "./to-cook.js";
 
 const ASK_FROM = "22:00";
 const SEND_AT = "23:00";
-
-/** 8 characters from a seed, the same every time (FNV-1a, base 36). */
-export function runId(seed: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < seed.length; i++) {
-    h ^= seed.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return `t${h.toString(36).padStart(7, "0")}`;
-}
-
-/** The planners' run for one household's tomorrow. */
-export const tomorrowRun = (household: string, day: string) =>
-  runId(`${household}:tomorrow:${day}`);
-
-const minutes = (hhmm: string) =>
-  Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-
-/**
- * What went to the cook for a day (specs/270): the plan, then each change,
- * numbered from 0, so the latest says what she has.
- */
-export const sentRun = (household: string, day: string, n: number) =>
-  runId(`${household}:${day}:sent:${String(n)}`);
-
-/** A run with this id made and started now, once. */
-export async function startRun(
-  d: MessengerDeps,
-  household: string,
-  id: string,
-  run: { workflow: string; audience: string; about: Record<string, unknown> },
-  /** When a run that waits for an answer stops waiting (specs/270). */
-  expiresAt: string | null = null,
-): Promise<void> {
-  const w = d.workflows;
-  if (!w || (await w.runs.get(id))) return;
-  const now = iso(d.now());
-  const made = await w.runs.create({
-    id,
-    household,
-    ...run,
-    dueAt: now,
-    expiresAt,
-    now,
-  });
-  await begin(d, made);
-}
-
-/** A run made and started now, once for its seed. */
-export async function say(
-  d: MessengerDeps,
-  run: RunRow,
-  seed: string,
-  workflow: string,
-  audience: string,
-  about: Record<string, unknown>,
-  expiresAt: string | null = null,
-): Promise<void> {
-  const id = runId(`${seed}:${workflow}`);
-  await startRun(
-    d,
-    run.household,
-    id,
-    { workflow, audience, about },
-    expiresAt,
-  );
-}
-
-const dayOf = (run: RunRow) => String(run.about.date);
-
-/** "07:00" from "08:00": when the planners hear the plan wasn't seen. */
-const hourBefore = (hhmm: string) => {
-  const t = Math.max(minutes(hhmm) - 60, 0);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`;
-};
-
-/** The recipes of the household's own dishes, to the cook, one after another. */
-export async function sendRecipes(
-  d: MessengerDeps,
-  household: string,
-  seed: string,
-  recipes: readonly CookRecipe[],
-) {
-  for (const [i, recipe] of recipes.entries())
-    await startRun(d, household, runId(`${seed}:recipe:${String(i)}`), {
-      workflow: "recipe_to_cook",
-      audience: "cooks",
-      about: { ...recipe },
-    });
-}
-
-/**
- * Sorted, and the plan as it stands now goes to the cook, by name, with
- * "Got it", then the recipes of the household's own dishes (specs/303);
- * unseen an hour before the day's first meal, the planners hear.
- */
-async function sortAndSend(d: MessengerDeps, run: RunRow) {
-  const w = d.workflows;
-  if (!w) return;
-  const day = dayOf(run);
-  await sortDay(d.households, run.household, day, iso(d.now()));
-  const t = await tomorrowOf(d.households, w.templates, run.household, day);
-  if (!t) return;
-  const k = await kitchenOf(d.households, run.household);
-  const s = await schedule(d.households, run.household);
-  const unseen = whenLocal(s, d.now(), day, hourBefore(s.mealTimes[t.first]));
-  const about = {
-    date: day,
-    day: t.day,
-    plan: t.cookPlan,
-    recipes: t.recipes,
-    hello: cookHello(k, w.templates, t.day),
-    // What she has, to say later what changed, and when (specs/270).
-    meals: t.meals,
-    sentAt: iso(d.now()),
-  };
-  const later = unseen !== null && Date.parse(unseen) > d.now();
-  const id = sentRun(run.household, day, 0);
-  await startRun(
-    d,
-    run.household,
-    id,
-    { workflow: "to_cook", audience: "cooks", about },
-    later ? unseen : null,
-  );
-  const word: Word = (key, slots) => render(w.templates, "en", key, slots).text;
-  const own = await cookRecipes(d.households, run.household, t.meals, word);
-  await sendRecipes(d, run.household, id, own);
-}
 
 /** The planners hear about the cook's plan: seen, or not yet. */
 export async function tellPlanners(
@@ -178,8 +38,10 @@ export async function tellPlanners(
   await say(d, run, key, workflow, "planners", cookWords(k, w.templates));
 }
 
-const sorted: Action = ({ run, d }) =>
-  sortDay(d.households, run.household, dayOf(run), iso(d.now()));
+const sorted: Action = async ({ run, key, d }) => {
+  await sortDay(d.households, run.household, dayOf(run), iso(d.now()));
+  await sendToJoinedCook(d, run, key);
+};
 
 export const TOMORROW_ACTIONS: Record<string, Action> = {
   sendToCook: ({ run, d }) => sortAndSend(d, run),
@@ -210,6 +72,8 @@ export async function askTomorrow(
   household: string,
   s: Schedule,
   clock: { day: string; time: string },
+  /** A line said before the hello (specs/305: "Your kitchen is ready."). */
+  ready?: string,
 ): Promise<RunRow | null> {
   const w = d.workflows;
   if (!w) return null;
@@ -242,7 +106,9 @@ export async function askTomorrow(
     about: {
       date: day,
       day: t.day,
-      hello: plannerHello(k, w.templates, t.day),
+      hello: [ready, plannerHello(k, w.templates, t.day)]
+        .filter((line) => line !== undefined)
+        .join("\n"),
       // The planners cook: tonight's prep is theirs.
       plan: k.hasCook ? t.plan : [t.plan, ...t.tonight].join("\n"),
       change: CHANGE,

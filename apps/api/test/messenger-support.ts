@@ -9,7 +9,11 @@ import {
 import type { LogEntry } from "../src/log.js";
 import type { MessengerDeps } from "../src/messenger/deps.js";
 import { type FakeAuth, fakeAuth } from "./auth-support.js";
-import { type FakeHouseholds, fakeHouseholds } from "./household-support.js";
+import {
+  type FakeHouseholds,
+  fakeHouseholds,
+  LINK_MS,
+} from "./household-support.js";
 
 // What the messenger's route tests share (spec #207): the package's fake
 // channel and memory store, and links kept in memory the way the database's
@@ -39,7 +43,7 @@ interface Link {
   sends: number;
 }
 
-/** Links in memory: the same rules as db/migrations/0003. */
+/** Links in memory: the same rules as db/migrations/0003 and 0013. */
 export function fakeLinks(store: Store) {
   const links = new Map<string, Link>();
   const requests = new Map<string, number>();
@@ -56,7 +60,7 @@ export function fakeLinks(store: Store) {
       n++;
       const code = `KM7Q4HT${String.fromCharCode(65 + (n % 26))}`;
       const token = `tok-${String(n)}-${"a".repeat(60)}`;
-      const expiresAt = new Date(Date.parse(now) + 600_000).toISOString();
+      const expiresAt = new Date(Date.parse(now) + LINK_MS).toISOString();
       links.set(code, {
         code,
         tokenHash: await sha256(token),

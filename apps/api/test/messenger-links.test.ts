@@ -32,7 +32,8 @@ describe("9. a link is made", () => {
     const made = (await response.json()) as Record<string, string>;
     expect(made.code).toMatch(/^[A-Z2-9]{8}$/);
     expect(made.token).toBeString();
-    expect(made.expiresAt).toBe(new Date(minutes(10)).toISOString());
+    // The cook opens it after work (specs/305): a day, not ten minutes.
+    expect(made.expiresAt).toBe(new Date(minutes(24 * 60)).toISOString());
     expect(
       await (await status(made.code ?? "", made.token ?? "")).json(),
     ).toEqual({

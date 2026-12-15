@@ -91,22 +91,41 @@ describe("13. invites, by role", () => {
     expect(h.households.members.filter((m) => m.role === "cook")).toHaveLength(
       1,
     );
+    // The cook's link lasts a day now (specs/305): opened after work,
+    // five hours on, it still connects; a day-old one has run out.
     const late = (await (
       await invite(
         as(session, "POST", "/api/household/links", { role: "cook" }),
         h.deps,
       )
     ).json()) as { code: string };
-    h.clock.now += 11 * 60_000;
-    const old = h.channel.update({
+    h.clock.now += 5 * 3_600_000;
+    const afterWork = h.channel.update({
       id: "u3",
       chat: "chat-9",
       event: { kind: "started", code: late.code },
     });
+    await webhook(incoming(afterWork), h.deps);
+    await h.settle();
+    expect(h.channel.deliveries.slice(-4)).toEqual(
+      said("chat-9", REPLIES.connected),
+    );
+    const fresh = (await (
+      await invite(
+        as(session, "POST", "/api/household/links", { role: "cook" }),
+        h.deps,
+      )
+    ).json()) as { code: string };
+    h.clock.now += 25 * 3_600_000;
+    const old = h.channel.update({
+      id: "u4",
+      chat: "chat-10",
+      event: { kind: "started", code: fresh.code },
+    });
     await webhook(incoming(old), h.deps);
     await h.settle();
     expect(h.channel.deliveries.slice(-2)).toEqual(
-      said("chat-9", REPLIES.badCode),
+      said("chat-10", REPLIES.badCode),
     );
   });
 

@@ -6,6 +6,12 @@ import { bearer, iso, type MessengerDeps, sha256 } from "./deps.js";
 // sent it to the bot, and can disconnect. Every answer is states and ids,
 // never the token after it was handed out.
 
+/**
+ * How long a cook's link lasts (specs/305): what the chat tells her, and
+ * what migration 0013 writes. The database holds the same number.
+ */
+export const COOK_LINK_HOURS = 24;
+
 /** POST /api/messenger/links */
 export async function makeLink(
   request: Request,

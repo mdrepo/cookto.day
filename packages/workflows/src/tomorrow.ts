@@ -110,6 +110,12 @@ export const SENT_AS_PLANNED = workflow("sent_as_planned", {
   steps: { said: { sends: "tomorrow_sent_silent", then: "end" } },
 });
 
+/** A cook who joined after the menu was approved has it (specs/305). */
+export const TOMORROW_SENT = workflow("tomorrow_sent", {
+  first: "said",
+  steps: { said: { sends: "tomorrow_sent", then: "end" } },
+});
+
 /** The cook saw tomorrow's plan, or hasn't yet: the planners hear it. */
 export const SEEN_PLAN = workflow("seen_plan", {
   first: "said",

@@ -14,11 +14,16 @@ import { enterTelegram } from "../../telegram.js";
 const proof = () =>
   new URLSearchParams(location.hash.slice(1)).get("tgWebAppData") ?? "";
 
-/** "Open the list" asks for the shopping list (specs/276); the rest, Today. */
-const asked = () =>
-  new URLSearchParams(location.search).get("to") === "list"
-    ? "/#/kitchen/list"
-    : "/#/";
+/**
+ * "Open the list" asks for the shopping list (specs/276), "Open the page"
+ * for the people page (specs/305); the rest, Today.
+ */
+const asked = () => {
+  const to = new URLSearchParams(location.search).get("to");
+  if (to === "list") return "/#/kitchen/list";
+  if (to === "people") return "/#/start/people";
+  return "/#/";
+};
 
 export function useTelegramOpen() {
   const { t } = useWords();

@@ -2,7 +2,9 @@ import type { Conversation, Message, Received } from "@cookto/messenger";
 import { render } from "@cookto/templates";
 import { json, problem } from "../http.js";
 import { type Heard, told } from "../recipes/chat.js";
-import { answered, pressed } from "../workflows/engine.js";
+import { setupPressed, setupRun, setupWelcome } from "../setup/begin.js";
+import { answered, pressed, resend } from "../workflows/engine.js";
+import { sendApprovedPlan } from "../workflows/tomorrow.js";
 import { commanded } from "./commands.js";
 import { iso, type MessengerDeps } from "./deps.js";
 import { turnedAway, whoSent } from "./in-chat.js";
@@ -52,13 +54,15 @@ async function menus(d: MessengerDeps, got: Received, member?: string) {
 }
 
 /**
- * Start with no code (specs/260): the app's setup, opened in the chat; the
- * app again for a planner with a household; the cook hears she's connected.
+ * Start with no code (specs/305): setup's first question, in the chat; the
+ * question someone halfway through stopped at; the app again for a planner
+ * whose kitchen is set up; the cook hears she's connected.
  */
 async function welcomed(d: MessengerDeps, got: Received): Promise<string> {
   const { chat, conversation } = got;
   const home = await homeOf(d, got);
   if (home !== null) {
+    if (await resend(d, setupRun(home.id))) return "setup-resumed";
     await tell(d, chat, withApp("welcome_back"));
     await setMenus(d, home.id);
     return "welcome-back";
@@ -67,7 +71,7 @@ async function welcomed(d: MessengerDeps, got: Received): Promise<string> {
     await reply(d, conversation.id, WORDS.connected);
     return "connected-again";
   }
-  await tell(d, chat, withApp("welcome"));
+  await tell(d, chat, setupWelcome());
   return "welcome";
 }
 
@@ -104,7 +108,17 @@ async function started(
     if (invited.role === "cook") {
       await reply(d, invited.conversation.id, WORDS.connected);
       const { owner } = invited.conversation;
-      await menus(d, got, owner.kind === "member" ? owner.id : undefined);
+      const member = owner.kind === "member" ? owner.id : undefined;
+      await menus(d, got, member);
+      // Her name, and an approved menu she joined after (specs/305).
+      if (member !== undefined) {
+        if (got.from)
+          await d.households
+            .nameCook(member, got.from.name)
+            .catch(() => undefined);
+        const whose = await d.households.whose(member).catch(() => null);
+        if (whose) await sendApprovedPlan(d, whose.household);
+      }
       return "joined-cook";
     }
     await tell(d, chat, WORDS.joined);
@@ -161,6 +175,9 @@ async function handle(d: MessengerDeps, got: Received): Promise<string> {
   const { event, chat, conversation } = got;
   const now = iso(d.now());
   if (event.kind === "started") return started(d, got, event.code, now);
+  // Setup's first question has no run yet (specs/305): its own values.
+  if (event.kind === "button" && event.value.startsWith("su:"))
+    return setupPressed(d, got, event.value);
   if (event.kind === "stopped") {
     if (conversation === null) return "stranger";
     // The goodbye goes first: deleting the conversation takes its outbox.
